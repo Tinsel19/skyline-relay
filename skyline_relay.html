@@ -1,0 +1,4539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SKYLINE RELAY — 2.5D Rooftop Parkour Vertical Slice</title>
+  <!-- Google Fonts: Oswald (Display) & Plus Jakarta Sans (Editorial UI) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Three.js 0.170.0 ES Module Import Map -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+    }
+  }
+  </script>
+
+  <style>
+    /* =========================================================================
+       GRAPHIC-NOVEL / NEO-BRUTALIST EDITORIAL THEME — STRICT ZERO GRADIENTS
+       ========================================================================= */
+    :root {
+      --sky: #78C2F8;
+      --paper: #F4F1EA;
+      --paper-alt: #EAE4D7;
+      --white: #FFFFFF;
+      --ink: #14181F;
+      --slate-dark: #1E293B;
+      --slate-mid: #475569;
+      --vermilion: #E03A2E;
+      --vermilion-dark: #B5271D;
+      --cobalt: #1E56D9;
+      --cobalt-dark: #153FA6;
+      --amber: #F2A900;
+      --emerald: #1F9D55;
+      --border: 2px solid #14181F;
+      --border-thick: 3px solid #14181F;
+      --shadow: 4px 4px 0px #14181F;
+      --shadow-lg: 6px 6px 0px #14181F;
+      --shadow-sm: 2px 2px 0px #14181F;
+      --radius: 6px;
+      --font-display: 'Oswald', Impact, 'Arial Narrow', sans-serif;
+      --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--sky);
+      color: var(--ink);
+      font-family: var(--font-body);
+    }
+
+    #canvas-wrap {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* UI Root Overlay */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Graphic Novel Cards & Buttons (Flat solid fills, crisp borders, hard shadows) */
+    .card {
+      background-color: var(--paper);
+      border: var(--border-thick);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-lg);
+      color: var(--ink);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background-color: var(--paper);
+      color: var(--ink);
+      border: var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 11px 18px;
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 80ms ease, box-shadow 80ms ease, background-color 80ms ease;
+    }
+
+    .btn:hover {
+      background-color: var(--white);
+      transform: translate(-1px, -1px);
+      box-shadow: 5px 5px 0px var(--ink);
+    }
+
+    .btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 2px 2px 0px var(--ink);
+    }
+
+    .btn:focus-visible {
+      outline: 3px solid var(--amber);
+      outline-offset: 2px;
+    }
+
+    .btn-vermilion {
+      background-color: var(--vermilion);
+      color: var(--white);
+    }
+    .btn-vermilion:hover {
+      background-color: var(--vermilion-dark);
+      color: var(--white);
+    }
+
+    .btn-cobalt {
+      background-color: var(--cobalt);
+      color: var(--white);
+    }
+    .btn-cobalt:hover {
+      background-color: var(--cobalt-dark);
+      color: var(--white);
+    }
+
+    .btn-amber {
+      background-color: var(--amber);
+      color: var(--ink);
+    }
+    .btn-amber:hover {
+      background-color: #FFD043;
+    }
+
+    .btn-sm {
+      padding: 7px 12px;
+      font-size: 0.92rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .tag {
+      display: inline-block;
+      padding: 3px 8px;
+      font-family: var(--font-display);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      border: 2px solid var(--ink);
+      border-radius: 4px;
+      background-color: var(--amber);
+      color: var(--ink);
+    }
+
+    .tag-vermilion { background-color: var(--vermilion); color: var(--white); }
+    .tag-cobalt { background-color: var(--cobalt); color: var(--white); }
+    .tag-emerald { background-color: var(--emerald); color: var(--white); }
+    .tag-ink { background-color: var(--ink); color: var(--white); }
+
+    .kbd {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 26px;
+      height: 24px;
+      padding: 0 6px;
+      background-color: var(--white);
+      border: 2px solid var(--ink);
+      border-bottom-width: 4px;
+      border-radius: 4px;
+      font-family: var(--font-display);
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    /* =========================================================================
+       TITLE MENU (Left Editorial Column + Right Open 3D Rooftop Diorama)
+       ========================================================================= */
+    #title-screen {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      padding: clamp(16px, 4vw, 48px);
+    }
+
+    .title-column {
+      width: min(440px, 92vw);
+      padding: 24px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .title-eyebrow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .title-logo {
+      font-family: var(--font-display);
+      font-size: clamp(2.8rem, 5vw, 4.1rem);
+      line-height: 0.92;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      color: var(--ink);
+    }
+
+    .title-logo span {
+      display: block;
+      color: var(--vermilion);
+    }
+
+    .title-sub {
+      font-size: 0.95rem;
+      font-weight: 700;
+      line-height: 1.4;
+      color: var(--slate-dark);
+      border-left: 4px solid var(--cobalt);
+      padding-left: 10px;
+    }
+
+    .menu-sector-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background-color: var(--paper-alt);
+      border: var(--border);
+      border-radius: var(--radius);
+      padding: 8px 12px;
+      font-size: 0.88rem;
+      font-weight: 800;
+    }
+
+    .menu-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .menu-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    /* =========================================================================
+       TOP-RIGHT UTILITY BAR (Closeup Inspection & Audio Toggle)
+       ========================================================================= */
+    #utility-bar {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 25;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    #closeup-banner {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 26;
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background-color: var(--paper);
+      border: var(--border-thick);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      font-weight: 800;
+      font-size: 0.9rem;
+    }
+
+    /* =========================================================================
+       GAMEPLAY HUD (Top-Left Runner/Charge + Top-Right Timer/Route Marker)
+       ========================================================================= */
+    #hud-screen {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    #hud-top-left {
+      position: absolute;
+      top: 18px;
+      left: 18px;
+      width: min(350px, 46vw);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .hud-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .hud-title {
+      font-family: var(--font-display);
+      font-size: 1rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .charge-bar-outer {
+      width: 100%;
+      height: 20px;
+      background-color: var(--ink);
+      border: 2px solid var(--ink);
+      border-radius: 4px;
+      padding: 2px;
+    }
+
+    .charge-bar-fill {
+      height: 100%;
+      width: 100%;
+      background-color: var(--emerald);
+      border-radius: 2px;
+      transition: width 80ms linear, background-color 120ms ease;
+    }
+
+    .charge-bar-fill.warn { background-color: var(--amber); }
+    .charge-bar-fill.crit { background-color: var(--vermilion); }
+
+    .runner-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .runner-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 10px;
+      border: 2px solid var(--ink);
+      border-radius: 4px;
+      font-family: var(--font-display);
+      font-size: 0.95rem;
+      letter-spacing: 0.04em;
+      background-color: var(--vermilion);
+      color: var(--white);
+    }
+
+    .runner-pill.bastion {
+      background-color: var(--cobalt);
+    }
+
+    .surge-pips {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+
+    .pip {
+      width: 18px;
+      height: 18px;
+      border: 2px solid var(--ink);
+      border-radius: 3px;
+      background-color: var(--paper-alt);
+    }
+
+    .pip.filled {
+      background-color: var(--amber);
+    }
+
+    #hud-top-right {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      width: min(310px, 44vw);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .timer-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .run-timer {
+      font-family: var(--font-display);
+      font-size: 2rem;
+      line-height: 1;
+      letter-spacing: 0.03em;
+    }
+
+    .best-timer {
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--slate-mid);
+    }
+
+    .route-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-display);
+      font-size: 0.95rem;
+      letter-spacing: 0.04em;
+    }
+
+    .route-bar-outer {
+      width: 100%;
+      height: 12px;
+      background-color: var(--paper-alt);
+      border: 2px solid var(--ink);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .route-bar-fill {
+      height: 100%;
+      width: 0%;
+      background-color: var(--cobalt);
+      transition: width 80ms linear;
+    }
+
+    /* Solid Flat Status Toast */
+    #hud-toast {
+      position: absolute;
+      bottom: 24px;
+      left: 18px;
+      padding: 8px 14px;
+      background-color: var(--ink);
+      color: var(--white);
+      border: 2px solid var(--white);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      font-family: var(--font-display);
+      font-size: 0.98rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    /* =========================================================================
+       INTRO SWEEP BANNER
+       ========================================================================= */
+    #intro-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 28px;
+      pointer-events: auto;
+      cursor: pointer;
+    }
+
+    .intro-banner {
+      align-self: flex-start;
+      max-width: 520px;
+      padding: 18px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .intro-banner h2 {
+      font-family: var(--font-display);
+      font-size: 2rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .intro-skip {
+      align-self: flex-end;
+      padding: 10px 16px;
+      background-color: var(--amber);
+      border: var(--border-thick);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+      letter-spacing: 0.05em;
+    }
+
+    /* =========================================================================
+       MODALS (Sector Select, How To Play, Design Specs GDD, Pause, Win, Fail)
+       ========================================================================= */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background-color: rgba(20, 24, 31, 0.58);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: min(760px, 94vw);
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 26px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .modal-card.wide {
+      width: min(920px, 95vw);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 3px solid var(--ink);
+      padding-bottom: 10px;
+    }
+
+    .modal-head h2 {
+      font-family: var(--font-display);
+      font-size: 2.1rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    /* Sector Grid */
+    .sector-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .sector-item {
+      background-color: var(--white);
+      border: var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sector-item.locked {
+      background-color: var(--paper-alt);
+      opacity: 0.72;
+    }
+
+    .sector-item h3 {
+      font-family: var(--font-display);
+      font-size: 1.3rem;
+      text-transform: uppercase;
+    }
+
+    /* Controls Grid */
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+    }
+
+    .control-box {
+      background-color: var(--white);
+      border: var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .control-box strong {
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    /* Design Specs (Mini-GDD Drawer) */
+    .gdd-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 14px;
+    }
+
+    .gdd-section {
+      background-color: var(--white);
+      border: var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .gdd-section h3 {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .gdd-section p, .gdd-section li {
+      font-size: 0.86rem;
+      line-height: 1.45;
+      font-weight: 600;
+      color: var(--slate-dark);
+    }
+
+    .gdd-section ul {
+      padding-left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .metrics-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+      margin-top: 4px;
+    }
+
+    .metrics-table th, .metrics-table td {
+      border: 1px solid var(--ink);
+      padding: 5px 7px;
+      text-align: left;
+    }
+
+    .metrics-table th {
+      background-color: var(--paper-alt);
+      font-family: var(--font-display);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    /* End Screen Stats Row */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .stat-card {
+      background-color: var(--white);
+      border: var(--border);
+      border-radius: var(--radius);
+      padding: 16px 12px;
+      text-align: center;
+    }
+
+    .stat-card small {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 0.88rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--slate-mid);
+    }
+
+    .stat-card strong {
+      display: block;
+      margin-top: 4px;
+      font-family: var(--font-display);
+      font-size: 2rem;
+      color: var(--ink);
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+
+    /* Mobile Touch Controls */
+    #touch-controls {
+      position: fixed;
+      bottom: 16px;
+      left: 16px;
+      right: 16px;
+      z-index: 20;
+      display: none;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+    }
+
+    @media (hover: none) and (pointer: coarse) {
+      #touch-controls.active {
+        display: flex;
+      }
+      #utility-bar {
+        bottom: auto;
+        top: 12px;
+        left: 50%;
+        right: auto;
+        transform: translateX(-50%);
+      }
+    }
+
+    .touch-cluster {
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .touch-btn {
+      width: 56px;
+      height: 56px;
+      background-color: var(--paper);
+      border: var(--border-thick);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      font-family: var(--font-display);
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .touch-btn:active {
+      background-color: var(--amber);
+      transform: translate(2px, 2px);
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+
+  <div id="ui-layer">
+    <!-- HERO CLOSEUP INSPECTION BANNER -->
+    <div id="closeup-banner" class="hidden interactive">
+      <span class="tag tag-vermilion">3D RIG INSPECTOR</span>
+      <span>3/4 Portrait Closeup — Anime Eyes, Smooth Shoulders &amp; 3D Footwear</span>
+      <button id="btn-exit-closeup" class="btn btn-sm btn-amber" type="button">Exit Closeup [C]</button>
+    </div>
+
+    <!-- TITLE SCREEN (Boots straight here — zero pre-menu gate) -->
+    <section id="title-screen">
+      <div class="card title-column interactive">
+        <div class="title-eyebrow">
+          <span class="tag tag-ink">2.5D PARKOUR VERTICAL SLICE</span>
+          <span class="tag tag-emerald" id="unlock-badge">SECTOR 1 / 4</span>
+        </div>
+
+        <h1 class="title-logo">SKYLINE<span>RELAY</span></h1>
+
+        <p class="title-sub">
+          Hot-swap between <strong>Kestrel's Tether-Grapple</strong> and <strong>Bastion's Kinetic Bo-Staff</strong> to chain rooftop momentum before Relay Charge expires.
+        </p>
+
+        <div class="menu-sector-strip">
+          <span id="selected-sector-label">ACTIVE: SECTOR 1 — TRANSIT DECKS</span>
+          <span id="selected-sector-best">BEST: --:--.-</span>
+        </div>
+
+        <div class="menu-stack">
+          <button id="btn-start-run" class="btn btn-vermilion" type="button">
+            <span>Start Run</span>
+            <span>&#9654;</span>
+          </button>
+          <div class="menu-row">
+            <button id="btn-open-sectors" class="btn" type="button">Sector Select</button>
+            <button id="btn-open-howto" class="btn" type="button">How to Play</button>
+          </div>
+          <div class="menu-row">
+            <button id="btn-open-specs" class="btn btn-cobalt" type="button">Design Specs (GDD)</button>
+            <button id="btn-menu-closeup" class="btn btn-amber" type="button">Hero Closeup [C]</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SKILLFUL 4s INTRO CAMERA SWEEP OVERLAY -->
+    <section id="intro-overlay" class="hidden">
+      <div class="card intro-banner">
+        <div><span class="tag tag-vermilion" id="intro-sector-tag">SECTOR 1</span></div>
+        <h2 id="intro-sector-title">TRANSIT DECKS</h2>
+        <p id="intro-sector-desc" style="font-weight:700; font-size:0.95rem;">
+          Reach the Extraction Spire before Relay Charge drains. High rooftops carry faster grapple lines &amp; extra Relay Cells!
+        </p>
+      </div>
+      <div class="intro-skip">[SPACE / CLICK TO SKIP]</div>
+    </section>
+
+    <!-- ACTIVE GAMEPLAY HUD -->
+    <section id="hud-screen" class="hidden">
+      <!-- TOP-LEFT HUD PANEL (Protected by 48px Screen-Space Exclusion Zone) -->
+      <div id="hud-top-left" class="card">
+        <div class="hud-header">
+          <span class="hud-title">RELAY CHARGE</span>
+          <span id="hud-charge-text" style="font-family:var(--font-display); font-size:1.15rem;">95s</span>
+        </div>
+        <div class="charge-bar-outer">
+          <div id="hud-charge-fill" class="charge-bar-fill"></div>
+        </div>
+        <div class="runner-row">
+          <div id="hud-runner-pill" class="runner-pill">KESTREL [TETHER]</div>
+          <div class="surge-pips">
+            <span>SURGE [E]</span>
+            <span id="pip-0" class="pip"></span>
+            <span id="pip-1" class="pip"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- TOP-RIGHT HUD PANEL (Timer, Best Time & Live Extraction Spire Route Marker) -->
+      <div id="hud-top-right" class="card">
+        <div class="timer-row">
+          <span id="hud-run-time" class="run-timer">0:00.0</span>
+          <span id="hud-best-time" class="best-timer">BEST --:--.-</span>
+        </div>
+        <div class="route-row">
+          <span id="hud-sector-tag" class="tag">SECTOR 1</span>
+          <span id="hud-spire-dist">SPIRE 205m &#8594;</span>
+        </div>
+        <div class="route-bar-outer">
+          <div id="hud-route-fill" class="route-bar-fill"></div>
+        </div>
+      </div>
+
+      <div id="hud-toast" class="hidden">FLOW BONUS — CHARGE PAUSED</div>
+    </section>
+
+    <!-- TOUCH CONTROLS FOR MOBILE/TABLET -->
+    <div id="touch-controls">
+      <div class="touch-cluster">
+        <button class="touch-btn" data-key="ArrowLeft" type="button">&#9664;</button>
+        <button class="touch-btn" data-key="ArrowRight" type="button">&#9654;</button>
+      </div>
+      <div class="touch-cluster">
+        <button class="touch-btn" id="touch-swap" type="button" style="background-color:#F2A900;">SWAP</button>
+        <button class="touch-btn" id="touch-surge" type="button">SURGE</button>
+        <button class="touch-btn" id="touch-grapple" type="button" style="background-color:#E03A2E; color:#FFF;">TETH</button>
+        <button class="touch-btn" id="touch-jump" type="button" style="background-color:#1E56D9; color:#FFF;">JUMP</button>
+      </div>
+    </div>
+
+    <!-- SECTOR SELECT MODAL -->
+    <div id="modal-sectors" class="modal-backdrop hidden">
+      <div class="card modal-card">
+        <div class="modal-head">
+          <h2>Select Rooftop Sector</h2>
+          <button class="btn btn-sm" data-close="modal-sectors" type="button">Close [ESC]</button>
+        </div>
+        <div id="sector-list" class="sector-grid"></div>
+      </div>
+    </div>
+
+    <!-- HOW TO PLAY MODAL -->
+    <div id="modal-howto" class="modal-backdrop hidden">
+      <div class="card modal-card">
+        <div class="modal-head">
+          <h2>How to Play</h2>
+          <button class="btn btn-sm" data-close="modal-howto" type="button">Close [ESC]</button>
+        </div>
+        <div class="controls-grid">
+          <div class="control-box">
+            <strong>Run &amp; Air Drift</strong>
+            <div><span class="kbd">A</span> <span class="kbd">D</span> or <span class="kbd">&#9664;</span> <span class="kbd">&#9654;</span></div>
+            <p style="font-size:0.84rem; font-weight:600;">Maintain speed above 2 m/s so Relay Charge doesn't drain at 1.5x stall rate.</p>
+          </div>
+          <div class="control-box">
+            <strong>Kestrel: Tether Swing</strong>
+            <div><span class="kbd">LMB</span> or <span class="kbd">F</span> / <span class="kbd">SHIFT</span></div>
+            <p style="font-size:0.84rem; font-weight:600;">Hold to swing on overhead crane anchors within 13.5m; release at apex for forward boost.</p>
+          </div>
+          <div class="control-box">
+            <strong>Bastion: Kinetic Staff</strong>
+            <div><span class="kbd">SPACE</span> / <span class="kbd">LMB</span> / <span class="kbd">F</span></div>
+            <p style="font-size:0.84rem; font-weight:600;">Plants the pole to catapult Bastion high and forward over barricades &amp; gaps, plus a midair staff vault.</p>
+          </div>
+          <div class="control-box">
+            <strong>Hot-Swap Runner</strong>
+            <div><span class="kbd">Q</span> or <span class="kbd">TAB</span></div>
+            <p style="font-size:0.84rem; font-weight:600;">Instant mid-run or mid-air tag between Kestrel (Grapple) and Bastion (Staff Vault).</p>
+          </div>
+          <div class="control-box">
+            <strong>Speed Surge</strong>
+            <div><span class="kbd">E</span></div>
+            <p style="font-size:0.84rem; font-weight:600;">Spend a collected blue Surge Canister for 2.5s of 1.55x sprint velocity.</p>
+          </div>
+          <div class="control-box">
+            <strong>Rig Closeup &amp; Audio</strong>
+            <div><span class="kbd">C</span> &amp; <span class="kbd">M</span> / <span class="kbd">ESC</span></div>
+            <p style="font-size:0.84rem; font-weight:600;">Press C to inspect 3D character rigs up close, M to mute audio, ESC to pause.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DESIGN SPECS (PORTFOLIO MINI-GDD DRAWER) -->
+    <div id="modal-specs" class="modal-backdrop hidden">
+      <div class="card modal-card wide">
+        <div class="modal-head">
+          <h2>Design Specs — Systems &amp; Spatial GDD</h2>
+          <button class="btn btn-sm" data-close="modal-specs" type="button">Close [ESC]</button>
+        </div>
+
+        <div class="gdd-grid">
+          <div class="gdd-section">
+            <h3><span class="tag tag-vermilion">01</span> Dual-Verb Core Loop</h3>
+            <p>
+              Built around complementary momentum states rather than redundant abilities:
+              <strong>Kestrel</strong> converts height into horizontal carry via pendulum tether arcs across wide abyssal gaps, while
+              <strong>Bastion</strong> converts flat ground approach into instant vertical clearance (55&deg; pole-vault + air-vault) over armored barricades and cracked slabs.
+            </p>
+            <ul>
+              <li><strong>Clean-Flow Reward:</strong> Well-timed grapple releases and staff vaults pause Relay Charge drain for 1.0s.</li>
+              <li><strong>Anti-Camping Pacing:</strong> Stalling under 2.0 m/s for &gt;1.5s escalates charge drain to 1.5x, reinforcing forward flow.</li>
+            </ul>
+          </div>
+
+          <div class="gdd-section">
+            <h3><span class="tag tag-cobalt">02</span> Dual-Tier Route Architecture</h3>
+            <p>
+              Every sector layers two parallel traversal lines readable in 2.5D side-profile:
+            </p>
+            <ul>
+              <li><strong>High Skyline Express:</strong>Requires Kestrel tether swings and collapsing concrete slabs, rewarded with faster clear lines, Relay Cells (+8s), and Surge Canisters.</li>
+              <li><strong>Lower Transit Decks:</strong>Safer fallback catching missed swings, gated by armored hazard barricades, cracked slow-patches, and sweeping drone searchlights that demand Bastion's vault.</li>
+            </ul>
+          </div>
+
+          <div class="gdd-section">
+            <h3><span class="tag tag-ink">03</span> Game-Feel &amp; Input Metrics</h3>
+            <table class="metrics-table">
+              <thead>
+                <tr><th>Parameter</th><th>Tuned Value</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Base Run / Surge Speed</td><td>9.2 m/s / 14.3 m/s (2.5s)</td></tr>
+                <tr><td>Gravity (Up / Fall)</td><td>-24 m/s&sup2; / -32.4 m/s&sup2; (snappy apex)</td></tr>
+                <tr><td>Coyote / Jump Buffer</td><td>110 ms / 110 ms</td></tr>
+                <tr><td>Tether Cone &amp; Boost</td><td>13.5 m range, +3.4 m/s release kick</td></tr>
+                <tr><td>Staff Pole-Vault</td><td>12.8 m/s fwd + 15.2 m/s up + air-vault</td></tr>
+                <tr><td>Drone / Fall Penalty</td><td>-4s / -6s + instant last-slab respawn</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAUSE MODAL -->
+    <div id="modal-pause" class="modal-backdrop hidden">
+      <div class="card modal-card" style="max-width:440px;">
+        <div class="modal-head">
+          <h2>Run Paused</h2>
+          <span class="tag">ESC</span>
+        </div>
+        <div class="menu-stack">
+          <button id="btn-resume" class="btn btn-vermilion" type="button">Resume Run</button>
+          <button id="btn-pause-closeup" class="btn btn-amber" type="button">Inspect 3D Hero Rig [C]</button>
+          <button id="btn-pause-restart" class="btn" type="button">Restart Sector</button>
+          <button id="btn-pause-specs" class="btn btn-cobalt" type="button">Design Specs (GDD)</button>
+          <button id="btn-pause-quit" class="btn" type="button">Return to Title</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- VICTORY MODAL (Clean 3-stat layout: Clear Time, Best Time, Sector — zero duplication) -->
+    <div id="modal-win" class="modal-backdrop hidden">
+      <div class="card modal-card" style="max-width:580px;">
+        <div class="modal-head">
+          <h2 id="win-headline" style="color:var(--emerald);">Extraction Spire Reached!</h2>
+          <span class="tag tag-emerald">SECTOR CLEAR</span>
+        </div>
+        <div class="stats-row">
+          <div class="stat-card">
+            <small>Clear Time</small>
+            <strong id="win-clear-time">0:24.8</strong>
+          </div>
+          <div class="stat-card">
+            <small>Best Time</small>
+            <strong id="win-best-time">0:24.8</strong>
+          </div>
+          <div class="stat-card">
+            <small>Sector</small>
+            <strong id="win-sector-num">1 / 4</strong>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-win-title" class="btn" type="button">Title Menu</button>
+          <button id="btn-win-replay" class="btn" type="button">Replay Sector</button>
+          <button id="btn-win-next" class="btn btn-vermilion" type="button">Next Sector &#9654;</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- FAIL MODAL -->
+    <div id="modal-fail" class="modal-backdrop hidden">
+      <div class="card modal-card" style="max-width:540px;">
+        <div class="modal-head">
+          <h2 style="color:var(--vermilion);">Relay Signal Lost</h2>
+          <span class="tag tag-vermilion">CHARGE DEPLETED</span>
+        </div>
+        <p id="fail-reason-text" style="font-weight:800; font-size:1rem;">Relay Charge hit zero before extraction.</p>
+        <div class="stats-row">
+          <div class="stat-card">
+            <small>Distance</small>
+            <strong id="fail-progress">72%</strong>
+          </div>
+          <div class="stat-card">
+            <small>Run Time</small>
+            <strong id="fail-time">0:38.2</strong>
+          </div>
+          <div class="stat-card">
+            <small>Sector</small>
+            <strong id="fail-sector">1 / 4</strong>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-fail-title" class="btn" type="button">Title Menu</button>
+          <button id="btn-fail-retry" class="btn btn-vermilion" type="button">Retry Sector &#8635;</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PERSISTENT BOTTOM-RIGHT UTILITY BUTTONS -->
+    <div id="utility-bar" class="interactive">
+      <button id="btn-toggle-camera" class="btn btn-sm btn-amber" type="button">Camera: Play [C]</button>
+      <button id="btn-toggle-audio" class="btn btn-sm" type="button">Audio: ON [M]</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+
+    /* =========================================================================
+       1. CONFIGURATION, PALETTE & PERSISTENCE
+       ========================================================================= */
+    const PALETTE = {
+      sky: 0x78C2F8,
+      ink: 0x14181F,
+      paper: 0xF4F1EA,
+      white: 0xFFFFFF,
+      vermilion: 0xE03A2E,
+      vermilionLight: 0xFF6B5E,
+      charcoal: 0x1C212B,
+      cobalt: 0x1E56D9,
+      cobaltLight: 0x38BDF8,
+      slateDark: 0x1E293B,
+      slateMid: 0x475569,
+      slateLight: 0x64748B,
+      concrete: 0x94A3B8,
+      concreteTop: 0xCBD5E1,
+      amber: 0xF2A900,
+      emerald: 0x1F9D55,
+      terracotta: 0xC2593F,
+      limestone: 0xD6CFC2,
+      steelBlue: 0x3B6998
+    };
+
+    const SECTORS = [
+      { id: 0, name: 'Transit Decks', length: 220, budget: 95, drones: 3, gapScale: 1.00, blurb: 'Wide rooftop boulevards with crane tethers and low transit barricades.' },
+      { id: 1, name: 'Ventilation Row', length: 250, budget: 88, drones: 4, gapScale: 1.10, blurb: 'Elevated HVAC towers, fragile concrete bridges, and tighter drone sweeps.' },
+      { id: 2, name: 'Crosstown Gantry', length: 280, budget: 82, drones: 5, gapScale: 1.18, blurb: 'Long crane-hook chasms paired with double-barricade lower decks.' },
+      { id: 3, name: ' Spire Approach', length: 310, budget: 76, drones: 6, gapScale: 1.26, blurb: 'High-speed skyline gauntlet leading to the central Extraction Spire.' }
+    ];
+
+    const TUNING = {
+      runSpeed: 9.2,
+      accelGround: 44.0,
+      accelAir: 28.0,
+      surgeMul: 1.55,
+      surgeDuration: 2.5,
+      gravityUp: -24.0,
+      gravityDown: -32.4,
+      maxFall: -23.0,
+      jumpVel: 11.4,
+      coyoteTime: 0.11,
+      jumpBuffer: 0.11,
+      grappleRange: 13.5,
+      grappleBoost: 3.4,
+      vaultVelX: 12.8,
+      vaultVelY: 15.2,
+      vaultCarryTime: 0.68,
+      doubleJumpVelX: 11.6,
+      doubleJumpVel: 12.4,
+      stallSpeed: 2.0,
+      stallDelay: 1.5,
+      stallDrainMul: 1.5,
+      cleanFlowPause: 1.0,
+      cellGain: 8.0,
+      droneCost: 4.0,
+      fallCost: 6.0,
+      maxSurges: 2
+    };
+
+    function loadStore(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw === null ? fallback : JSON.parse(raw);
+      } catch (err) {
+        return fallback;
+      }
+    }
+
+    function saveStore(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+      } catch (err) {}
+    }
+
+    function formatTime(sec) {
+      if (!Number.isFinite(sec)) return '--:--.-';
+      const m = Math.floor(sec / 60);
+      const s = sec - m * 60;
+      return `${m}:${s < 10 ? '0' : ''}${s.toFixed(1)}`;
+    }
+
+    function seededRng(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0;
+        a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    /* =========================================================================
+       2. PROCEDURAL WEB AUDIO SYNTH & SFX (Unlocked on first user gesture)
+       ========================================================================= */
+    class SynthAudio {
+      constructor() {
+        this.ctx = null;
+        this.master = null;
+        this.enabled = loadStore('sr_audio', true);
+        this.step = 0;
+        this.nextNoteTime = 0;
+        this.mode = 'menu'; // 'menu' | 'play' | 'silent'
+        this.timerId = null;
+      }
+
+      unlock() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          this.ctx = new AC();
+          this.master = this.ctx.createGain();
+          this.master.gain.value = this.enabled ? 0.32 : 0.0;
+          this.master.connect(this.ctx.destination);
+          this.nextNoteTime = this.ctx.currentTime + 0.05;
+          this.timerId = window.setInterval(() => this.schedule(), 40);
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      setEnabled(flag) {
+        this.enabled = flag;
+        saveStore('sr_audio', flag);
+        if (this.ctx && this.master) {
+          this.master.gain.setTargetAtTime(flag ? 0.32 : 0.0, this.ctx.currentTime, 0.03);
+        }
+      }
+
+      setMode(m) {
+        this.mode = m;
+      }
+
+      tone(freq, endFreq, dur, type = 'triangle', gainVal = 0.25, when = null) {
+        if (!this.ctx || !this.enabled) return;
+        const t = when !== null ? when : this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t);
+        if (endFreq && endFreq !== freq) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), t + dur);
+        }
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(gainVal, t + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        osc.connect(g);
+        g.connect(this.master);
+        osc.start(t);
+        osc.stop(t + dur + 0.02);
+      }
+
+      schedule() {
+        if (!this.ctx || !this.enabled || this.mode === 'silent') return;
+        const tempo = this.mode === 'play' ? 146 : 108;
+        const stepDur = 60 / tempo / 4;
+        if (this.nextNoteTime < this.ctx.currentTime - 0.15) {
+          this.nextNoteTime = this.ctx.currentTime + 0.04;
+        }
+        // D minor pentatonic / Dorian energetic rooftop pulse
+        const bassLine = [73.42, 73.42, 87.31, 98.00, 73.42, 73.42, 110.00, 98.00];
+        const arpNotes = [293.66, 349.23, 440.00, 523.25, 587.33, 523.25, 440.00, 349.23];
+
+        while (this.nextNoteTime < this.ctx.currentTime + 0.12) {
+          const s = this.step % 16;
+          const bar = Math.floor(this.step / 16) % 8;
+          const t = this.nextNoteTime;
+
+          if (this.mode === 'play') {
+            if (s === 0 || s === 6 || s === 10) {
+              this.tone(135, 42, 0.13, 'sine', 0.34, t);
+            }
+            if (s === 4 || s === 12) {
+              this.tone(240, 110, 0.08, 'square', 0.12, t);
+            }
+            if (s % 2 === 0) {
+              this.tone(bassLine[bar], bassLine[bar], 0.11, 'sawtooth', 0.11, t);
+            }
+            if (s % 2 === 1 || s === 0) {
+              this.tone(arpNotes[s % 8], arpNotes[s % 8], 0.07, 'triangle', 0.08, t);
+            }
+          } else if (this.mode === 'menu') {
+            if (s === 0) {
+              this.tone(bassLine[bar], bassLine[bar], 0.28, 'sine', 0.14, t);
+            }
+            if (s % 4 === 0) {
+              this.tone(arpNotes[(s / 2 + bar) % 8], arpNotes[(s / 2 + bar) % 8], 0.12, 'triangle', 0.06, t);
+            }
+          }
+
+          this.step = (this.step + 1) % 128;
+          this.nextNoteTime += stepDur;
+        }
+      }
+
+      sfx(kind) {
+        this.unlock();
+        if (!this.ctx || !this.enabled) return;
+        switch (kind) {
+          case 'ui':
+            this.tone(520, 780, 0.06, 'triangle', 0.18);
+            break;
+          case 'jump':
+            this.tone(180, 420, 0.13, 'sine', 0.26);
+            break;
+          case 'grapple':
+            this.tone(360, 980, 0.14, 'sawtooth', 0.20);
+            this.tone(1120, 760, 0.08, 'triangle', 0.15, this.ctx.currentTime + 0.08);
+            break;
+          case 'release':
+            this.tone(320, 620, 0.11, 'triangle', 0.22);
+            break;
+          case 'vault':
+            this.tone(130, 520, 0.19, 'sawtooth', 0.24);
+            this.tone(520, 780, 0.11, 'triangle', 0.16, this.ctx.currentTime + 0.05);
+            break;
+          case 'swap':
+            this.tone(440, 880, 0.09, 'square', 0.16);
+            this.tone(660, 1180, 0.09, 'triangle', 0.16, this.ctx.currentTime + 0.05);
+            break;
+          case 'pickup':
+            this.tone(587.33, 880, 0.09, 'triangle', 0.22);
+            this.tone(880, 1174.66, 0.12, 'triangle', 0.22, this.ctx.currentTime + 0.07);
+            break;
+          case 'surge':
+            this.tone(220, 880, 0.28, 'sawtooth', 0.26);
+            break;
+          case 'hit':
+            this.tone(190, 58, 0.22, 'sawtooth', 0.30);
+            break;
+          case 'win':
+            [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+              this.tone(f, f, 0.22, 'triangle', 0.22, this.ctx.currentTime + idx * 0.08);
+            });
+            break;
+          case 'fail':
+            [349.23, 311.13, 261.63].forEach((f, idx) => {
+              this.tone(f, f * 0.92, 0.24, 'sawtooth', 0.2, this.ctx.currentTime + idx * 0.14);
+            });
+            break;
+        }
+      }
+    }
+
+    const audio = new SynthAudio();
+
+    /* =========================================================================
+       3. THREE.JS SCENE, LIGHTING & FLAT CEL-SHADED MATERIALS (ZERO GRADIENTS)
+       ========================================================================= */
+    const wrapEl = document.getElementById('canvas-wrap');
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    wrapEl.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    // Solid flat cerulean daytime sky & matching distance fog (NO sky gradient)
+    scene.background = new THREE.Color(PALETTE.sky);
+    scene.fog = new THREE.Fog(PALETTE.sky, 48, 138);
+
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 320);
+
+    // Crisp 3-band NearestFilter toon ramp DataTexture
+    const toonRampData = new Uint8Array([95, 182, 255]);
+    const toonRamp = new THREE.DataTexture(toonRampData, 3, 1, THREE.RedFormat);
+    toonRamp.minFilter = THREE.NearestFilter;
+    toonRamp.magFilter = THREE.NearestFilter;
+    toonRamp.generateMipmaps = false;
+    toonRamp.needsUpdate = true;
+
+    // Flat procedural solid-fill textures (ZERO createLinearGradient / createRadialGradient)
+    function makeHazardStripeTexture() {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 64;
+      const g = c.getContext('2d');
+      g.fillStyle = '#14181F';
+      g.fillRect(0, 0, 128, 64);
+      g.fillStyle = '#F2A900';
+      for (let x = -64; x < 160; x += 32) {
+        g.beginPath();
+        g.moveTo(x, 64);
+        g.lineTo(x + 16, 0);
+        g.lineTo(x + 32, 0);
+        g.lineTo(x + 16, 64);
+        g.closePath();
+        g.fill();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function makeCrackedSlabTexture(broken = false) {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 128;
+      const g = c.getContext('2d');
+      g.fillStyle = broken ? '#475569' : '#94A3B8';
+      g.fillRect(0, 0, 128, 128);
+      // Flat panel grid seams
+      g.strokeStyle = '#14181F';
+      g.lineWidth = broken ? 4 : 3;
+      g.strokeRect(3, 3, 122, 122);
+      // Crisp comic fracture lines
+      g.beginPath();
+      g.moveTo(18, 16);
+      g.lineTo(56, 62);
+      g.lineTo(44, 112);
+      g.moveTo(56, 62);
+      g.lineTo(110, 48);
+      if (broken) {
+        g.moveTo(74, 14);
+        g.lineTo(84, 88);
+        g.lineTo(116, 114);
+      }
+      g.stroke();
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function makeSignTexture(topText, bottomText, accentHex) {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 128;
+      const g = c.getContext('2d');
+      // Solid off-white plate with crisp ink border & solid accent header bar
+      g.fillStyle = '#F4F1EA';
+      g.fillRect(4, 4, 248, 120);
+      g.fillStyle = accentHex;
+      g.fillRect(4, 4, 248, 44);
+      g.strokeStyle = '#14181F';
+      g.lineWidth = 8;
+      g.strokeRect(4, 4, 248, 120);
+      g.beginPath();
+      g.moveTo(4, 48);
+      g.lineTo(252, 48);
+      g.stroke();
+
+      g.fillStyle = '#FFFFFF';
+      g.font = '700 26px Oswald, Impact, sans-serif';
+      g.textAlign = 'center';
+      g.fillText(topText, 128, 35);
+
+      g.fillStyle = '#14181F';
+      g.font = '800 30px "Plus Jakarta Sans", Arial, sans-serif';
+      g.fillText(bottomText, 128, 96);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const hazardTex = makeHazardStripeTexture();
+    const crackedTexLight = makeCrackedSlabTexture(false);
+    const crackedTexDark = makeCrackedSlabTexture(true);
+
+    // Shared Materials — Distinct Matte Concrete, Glossy Glass, Brushed Metal & Cel-Toon
+    const outlineMat = new THREE.MeshBasicMaterial({ color: PALETTE.ink, side: THREE.BackSide });
+
+    function toonMat(color, extra = {}) {
+      return new THREE.MeshToonMaterial(Object.assign({
+        color,
+        gradientMap: toonRamp
+      }, extra));
+    }
+
+    // Material Tiers for Architectural Contrast:
+    // 1. Matte Concrete & Stone
+    const matConcreteDeck = new THREE.MeshStandardMaterial({ color: PALETTE.concreteTop, roughness: 0.92, metalness: 0.0 });
+    const matConcreteBody = new THREE.MeshStandardMaterial({ color: PALETTE.slateLight, roughness: 0.94, metalness: 0.0 });
+    const matConcreteDark = new THREE.MeshStandardMaterial({ color: PALETTE.slateDark, roughness: 0.90, metalness: 0.05 });
+    const matParapet = new THREE.MeshStandardMaterial({ color: 0xE2E8F0, roughness: 0.88, metalness: 0.02 });
+    // 2. Glossy Reflective Glass + Crisp Solid Sky-Glint Strips
+    const matWindowGlass = new THREE.MeshStandardMaterial({
+      color: 0x0F2942,
+      roughness: 0.08,
+      metalness: 0.22,
+      emissive: 0x0B2545,
+      emissiveIntensity: 0.35
+    });
+    const matWindowGlint = new THREE.MeshBasicMaterial({ color: 0xBAE6FD });
+    // 3. Brushed Metallic Steel & Aluminum Props (HVAC, Chillers, Railings, Masts)
+    const matBrushedSteel = new THREE.MeshStandardMaterial({ color: 0xC8D2DC, roughness: 0.24, metalness: 0.82 });
+    const matDarkSteel = new THREE.MeshStandardMaterial({ color: 0x283240, roughness: 0.30, metalness: 0.78 });
+
+    // Lighting
+    const hemiLight = new THREE.HemisphereLight(0xFFFFFF, 0x334155, 0.85);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xFFFDF8, 2.1);
+    sunLight.position.set(22, 38, 26);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.camera.left = -32;
+    sunLight.shadow.camera.right = 32;
+    sunLight.shadow.camera.top = 26;
+    sunLight.shadow.camera.bottom = -14;
+    sunLight.shadow.camera.near = 2;
+    sunLight.shadow.camera.far = 110;
+    sunLight.shadow.bias = -0.0004;
+    scene.add(sunLight);
+    scene.add(sunLight.target);
+
+    // Helper: Add crisp BackSide cel-outline shell to 3D meshes (NEVER used on eyes!)
+    function addCelOutline(mesh, thickness = 1.055) {
+      const shell = new THREE.Mesh(mesh.geometry, outlineMat);
+      shell.scale.setScalar(thickness);
+      shell.name = `${mesh.name || 'mesh'}_outline`;
+      shell.castShadow = false;
+      shell.receiveShadow = false;
+      mesh.add(shell);
+      return mesh;
+    }
+
+    /* =========================================================================
+       4. STYLIZED ANIME / COMIC HERO RIGS (KESTREL & BASTION)
+          - Smooth rounded shoulders/clavicles (NO boxy ridges, NO stuck-on balls)
+          - Large expressive unlit 3D convex anime eyes proud of +Z face skin
+          - Sculpted 3D calf-high boots & high-top parkour sneakers flush at y=0
+          - Ground-projected flat concentric contact shadows (never floating)
+       ========================================================================= */
+    function buildStylizedHero(config) {
+      const isKestrel = config.id === 'kestrel';
+      const root = new THREE.Group();
+      root.name = config.id;
+
+      const matSuit = toonMat(config.suitColor);
+      const matSuitDark = toonMat(config.darkColor);
+      const matAccent = toonMat(config.accentColor);
+      const matSkin = toonMat(config.skinColor);
+      const matHair = toonMat(config.hairColor);
+      const matWhite = new THREE.MeshBasicMaterial({ color: 0xFFFFFF, toneMapped: false });
+      const matIris = new THREE.MeshBasicMaterial({ color: config.irisColor, toneMapped: false });
+      const matPupil = new THREE.MeshBasicMaterial({ color: 0x0F172A, toneMapped: false });
+      const matLash = new THREE.MeshBasicMaterial({ color: PALETTE.ink, toneMapped: false });
+      const matMouth = new THREE.MeshBasicMaterial({ color: 0x6B2D28, toneMapped: false });
+
+      // Rig hierarchy rooted so boot soles sit strictly flush at y = 0.0
+      const hips = new THREE.Group();
+      hips.position.set(0, 0.92, 0);
+      root.add(hips);
+
+      // Smooth rounded pelvis
+      const pelvisMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.112, 0.08, 12, 24), matSuitDark);
+      pelvisMesh.scale.set(1.02, 1.0, 0.78);
+      pelvisMesh.castShadow = true;
+      addCelOutline(pelvisMesh, 1.055);
+      hips.add(pelvisMesh);
+
+      // Utility belt with crisp buckle
+      const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.118, 0.118, 0.042, 24), matAccent);
+      belt.position.y = 0.055;
+      belt.scale.set(1.02, 1, 0.80);
+      addCelOutline(belt, 1.05);
+      hips.add(belt);
+
+      const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.058, 0.052, 0.03), toonMat(PALETTE.amber));
+      buckle.position.set(0, 0.055, 0.095);
+      addCelOutline(buckle, 1.08);
+      hips.add(buckle);
+
+      // Upper Torso — smooth Lathe/Capsule silhouette with gentle sloped shoulders (no sharp ridges or separate balls)
+      const torso = new THREE.Group();
+      torso.position.set(0, 0.07, 0);
+      hips.add(torso);
+
+      const chestProfile = [
+        new THREE.Vector2(0.001, 0.00),
+        new THREE.Vector2(0.098, 0.02),
+        new THREE.Vector2(0.106, 0.14),
+        new THREE.Vector2(0.136, 0.28),
+        new THREE.Vector2(0.138, 0.36),
+        new THREE.Vector2(0.112, 0.425),
+        new THREE.Vector2(0.052, 0.455),
+        new THREE.Vector2(0.001, 0.46)
+      ];
+      const chestGeo = new THREE.LatheGeometry(chestProfile, 28);
+      chestGeo.computeVertexNormals();
+      const chestMesh = new THREE.Mesh(chestGeo, matSuit);
+      chestMesh.scale.set(1.04, 1.0, 0.76);
+      chestMesh.castShadow = true;
+      addCelOutline(chestMesh, 1.05);
+      torso.add(chestMesh);
+
+      // Graphic Chest Emblem (Flat high-contrast superhero chest crest)
+      const crest = new THREE.Mesh(
+        new THREE.BoxGeometry(0.13, 0.055, 0.018),
+        toonMat(isKestrel ? PALETTE.amber : PALETTE.cobaltLight)
+      );
+      crest.position.set(0, 0.31, 0.102);
+      crest.rotation.z = isKestrel ? 0.0 : 0.0;
+      torso.add(crest);
+
+      // High tech collar
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.074, 0.048, 22), matSuitDark);
+      collar.position.set(0, 0.455, 0);
+      collar.scale.set(1, 1, 0.88);
+      addCelOutline(collar, 1.06);
+      torso.add(collar);
+
+      // Slender Neck
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.041, 0.09, 20), matSkin);
+      neck.position.set(0, 0.505, 0.005);
+      addCelOutline(neck, 1.06);
+      torso.add(neck);
+
+      // ---------------- HEAD & LARGE EXPRESSIVE ANIME EYES (+Z Local Forward) ----------------
+      const head = new THREE.Group();
+      head.name = 'head';
+      head.position.set(0, 0.545, 0.008);
+      torso.add(head);
+
+      // Balanced smooth anime cranium + gentle tapered jaw
+      const craniumGeo = new THREE.SphereGeometry(0.132, 32, 26);
+      const posAttr = craniumGeo.attributes.position;
+      for (let i = 0; i < posAttr.count; i++) {
+        let vx = posAttr.getX(i);
+        let vy = posAttr.getY(i);
+        let vz = posAttr.getZ(i);
+        // Gentle anime chin taper on lower front hemisphere while keeping cheeks smooth
+        if (vy < 0) {
+          const t = Math.min(1, -vy / 0.132);
+          vx *= (1.0 - 0.24 * t);
+          vz *= (1.0 - 0.14 * t);
+          if (vz > 0) vz += 0.012 * t;
+        }
+        posAttr.setXYZ(i, vx * 0.92, vy * 1.05, vz * 0.95);
+      }
+      craniumGeo.computeVertexNormals();
+
+      const headMesh = new THREE.Mesh(craniumGeo, matSkin);
+      headMesh.position.set(0, 0.125, 0);
+      headMesh.castShadow = true;
+      addCelOutline(headMesh, 1.05);
+      head.add(headMesh);
+
+      // Ears
+      for (const s of [-1, 1]) {
+        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.025, 14, 12), matSkin);
+        ear.scale.set(0.45, 0.9, 0.65);
+        ear.position.set(s * 0.118, 0.12, -0.005);
+        addCelOutline(ear, 1.07);
+        head.add(ear);
+      }
+
+      // Sculpted 3D Nose Bridge & Tip proud of +Z face surface (z ~ 0.125)
+      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.036, 4), matSkin);
+      nose.position.set(0, 0.102, 0.129);
+      nose.rotation.x = Math.PI * 0.46;
+      nose.rotation.y = Math.PI * 0.25;
+      head.add(nose);
+
+      // Confident anime smirk mouth
+      const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.007, 0.01), matMouth);
+      mouth.position.set(0.005, 0.062, 0.121);
+      mouth.rotation.z = 0.10;
+      head.add(mouth);
+
+      // LARGE EXPRESSIVE 3D CONVEX ANIME EYES (~28% head height, unlit, zero BackSide outline shells!)
+      // Head skin surface at eye height (y=0.128, x=±0.046) is at z ≈ 0.113.
+      // Placing 3D convex eye domes at z = 0.116..0.130 guarantees 100% visibility proud of skin!
+      const eyes = [];
+      for (const s of [-1, 1]) {
+        const eyeGrp = new THREE.Group();
+        eyeGrp.position.set(s * 0.046, 0.128, 0.115);
+        eyeGrp.rotation.y = s * 0.19; // Wrap naturally with facial curvature
+        head.add(eyeGrp);
+
+        // (a) Bright #FFFFFF Sclera 3D Dome
+        const sclera = new THREE.Mesh(new THREE.SphereGeometry(0.034, 20, 16), matWhite);
+        sclera.scale.set(1.02, 1.12, 0.36);
+        eyeGrp.add(sclera);
+
+        // Dark outer limbal ring for crisp anime iris definition
+        const limbal = new THREE.Mesh(new THREE.SphereGeometry(0.025, 18, 14), matPupil);
+        limbal.scale.set(0.95, 1.08, 0.34);
+        limbal.position.set(-s * 0.002, -0.001, 0.006);
+        eyeGrp.add(limbal);
+
+        // (b) Large saturated Iris Dome (Amber on Kestrel, Cyan on Bastion)
+        const iris = new THREE.Mesh(new THREE.SphereGeometry(0.022, 18, 14), matIris);
+        iris.scale.set(0.95, 1.08, 0.34);
+        iris.position.set(-s * 0.002, -0.002, 0.0085);
+        eyeGrp.add(iris);
+
+        // (c) Deep #0F172A Pupil Dome
+        const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.0115, 14, 12), matPupil);
+        pupil.scale.set(0.95, 1.08, 0.35);
+        pupil.position.set(-s * 0.002, -0.001, 0.012);
+        eyeGrp.add(pupil);
+
+        // (d) Two crisp #FFFFFF Specular Catchlights
+        const catchBig = new THREE.Mesh(new THREE.SphereGeometry(0.0062, 10, 8), matWhite);
+        catchBig.scale.set(1, 1, 0.4);
+        catchBig.position.set(s * 0.007, 0.010, 0.016);
+        eyeGrp.add(catchBig);
+
+        const catchSmall = new THREE.Mesh(new THREE.SphereGeometry(0.0034, 8, 8), matWhite);
+        catchSmall.scale.set(1, 1, 0.4);
+        catchSmall.position.set(-s * 0.008, -0.010, 0.016);
+        eyeGrp.add(catchSmall);
+
+        // (e) Bold curved #14181F Upper Eyelash Arch framing top of sclera
+        const lash = new THREE.Mesh(
+          new THREE.TorusGeometry(0.033, 0.0052, 8, 18, Math.PI * 0.86),
+          matLash
+        );
+        lash.position.set(0, 0.004, 0.008);
+        lash.rotation.z = Math.PI * 0.07;
+        eyeGrp.add(lash);
+
+        // Expressive Eyebrow cleanly above eye (y = +0.052 above eye center)
+        const brow = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.011, 0.014), matLash);
+        brow.position.set(0, 0.050, 0.010);
+        brow.rotation.z = -s * 0.14;
+        eyeGrp.add(brow);
+
+        eyes.push(eyeGrp);
+      }
+
+      // ---------------- SCULPTED ANIME HAIR & FORWARD BANGS (Clear of eyebrows) ----------------
+      const hairDome = new THREE.Mesh(
+        new THREE.SphereGeometry(0.140, 26, 20, 0, Math.PI * 2, 0, Math.PI * 0.62),
+        matHair
+      );
+      hairDome.position.set(0, 0.142, -0.010);
+      hairDome.rotation.x = -0.14;
+      hairDome.scale.set(0.97, 1.04, 1.0);
+      addCelOutline(hairDome, 1.05);
+      head.add(hairDome);
+
+      const backHair = new THREE.Mesh(new THREE.SphereGeometry(0.132, 22, 18), matHair);
+      backHair.position.set(0, 0.132, -0.032);
+      backHair.scale.set(0.95, 1.02, 0.88);
+      addCelOutline(backHair, 1.05);
+      head.add(backHair);
+
+      // Temple sidelocks framing the face in front of ears
+      for (const s of [-1, 1]) {
+        const temple = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.085, 6, 12), matHair);
+        temple.position.set(s * 0.106, 0.138, 0.042);
+        temple.rotation.set(0.15, 0, s * 0.12);
+        addCelOutline(temple, 1.07);
+        head.add(temple);
+      }
+
+      // Forward sculpted bangs sweeping across upper forehead, stopping strictly above y=0.185 (eyebrows at 0.178)
+      const bangSpecs = [
+        [-0.062, 0.228, 0.102, 0.35, 0.28, 0.055],
+        [-0.022, 0.236, 0.114, 0.32, 0.14, 0.060],
+        [0.022, 0.236, 0.114, 0.32, -0.12, 0.060],
+        [0.064, 0.228, 0.102, 0.35, -0.26, 0.052]
+      ];
+      bangSpecs.forEach((b) => {
+        const lock = new THREE.Mesh(new THREE.ConeGeometry(0.024, b[5], 10), matHair);
+        lock.position.set(b[0], b[1], b[2]);
+        lock.rotation.set(Math.PI - b[3], 0, b[4]);
+        addCelOutline(lock, 1.07);
+        head.add(lock);
+      });
+
+      let ponytail = null;
+      if (isKestrel) {
+        ponytail = new THREE.Group();
+        ponytail.position.set(0, 0.22, -0.125);
+        head.add(ponytail);
+
+        const tie = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.008, 8, 16), toonMat(PALETTE.vermilion));
+        tie.rotation.x = Math.PI * 0.5;
+        ponytail.add(tie);
+
+        const tailA = new THREE.Mesh(new THREE.CapsuleGeometry(0.036, 0.18, 8, 14), matHair);
+        tailA.position.set(0, -0.08, -0.09);
+        tailA.rotation.x = 0.85;
+        addCelOutline(tailA, 1.06);
+        ponytail.add(tailA);
+
+        const tailTip = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.16, 12), matHair);
+        tailTip.position.set(0, -0.19, -0.18);
+        tailTip.rotation.x = -2.45;
+        addCelOutline(tailTip, 1.06);
+        ponytail.add(tailTip);
+      } else {
+        // Bastion spiky crown tufts
+        const spikes = [
+          [0, 0.295, -0.01, -0.2, 0],
+          [-0.065, 0.275, -0.02, -0.25, 0.48],
+          [0.065, 0.275, -0.02, -0.25, -0.48],
+          [0, 0.27, -0.09, -0.75, 0]
+        ];
+        spikes.forEach((sp) => {
+          const spike = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.10, 10), matHair);
+          spike.position.set(sp[0], sp[1], sp[2]);
+          spike.rotation.set(sp[3], 0, sp[4]);
+          addCelOutline(spike, 1.06);
+          head.add(spike);
+        });
+      }
+
+      // ---------------- SMOOTH ARTICULATED ARMS (Shoulder -> Elbow -> Hand) ----------------
+      const limbs = {};
+      for (const side of ['L', 'R']) {
+        const s = side === 'L' ? -1 : 1;
+        // Seated smoothly inside the sloped upper torso socket (no separate ball pad!)
+        const shoulder = new THREE.Group();
+        shoulder.name = `shoulder${side}`;
+        shoulder.position.set(s * 0.132, 0.395, 0);
+        torso.add(shoulder);
+
+        const upperArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.043, 0.19, 10, 18), matSuit);
+        upperArm.position.set(s * 0.01, -0.105, 0);
+        upperArm.castShadow = true;
+        addCelOutline(upperArm, 1.06);
+        shoulder.add(upperArm);
+
+        const elbow = new THREE.Group();
+        elbow.name = `elbow${side}`;
+        elbow.position.set(s * 0.01, -0.225, 0);
+        shoulder.add(elbow);
+
+        const foreArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.037, 0.18, 10, 18), matSuitDark);
+        foreArm.position.set(0, -0.10, 0);
+        foreArm.castShadow = true;
+        addCelOutline(foreArm, 1.06);
+        elbow.add(foreArm);
+
+        // Accent gauntlet cuff
+        const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.040, 0.055, 18), matAccent);
+        cuff.position.set(0, -0.18, 0);
+        addCelOutline(cuff, 1.06);
+        elbow.add(cuff);
+
+        const hand = new THREE.Group();
+        hand.name = `hand${side}`;
+        hand.position.set(0, -0.23, 0.008);
+        elbow.add(hand);
+
+        const fist = new THREE.Mesh(new THREE.SphereGeometry(0.038, 16, 14), matSuitDark);
+        fist.scale.set(0.92, 1.08, 0.85);
+        addCelOutline(fist, 1.07);
+        hand.add(fist);
+
+        const fingers = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.036, 0.042), matSkin);
+        fingers.position.set(0, -0.022, 0.008);
+        addCelOutline(fingers, 1.07);
+        hand.add(fingers);
+
+        limbs[`shoulder${side}`] = shoulder;
+        limbs[`elbow${side}`] = elbow;
+        limbs[`hand${side}`] = hand;
+      }
+
+      // ---------------- ARTICULATED LEGS & SCULPTED 3D BOOTS / SNEAKERS ----------------
+      for (const side of ['L', 'R']) {
+        const s = side === 'L' ? -1 : 1;
+        const thigh = new THREE.Group();
+        thigh.name = `thigh${side}`;
+        thigh.position.set(s * 0.072, -0.02, 0);
+        hips.add(thigh);
+
+        const thighMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.056, 0.27, 10, 20), matSuit);
+        thighMesh.position.set(0, -0.175, 0);
+        thighMesh.castShadow = true;
+        addCelOutline(thighMesh, 1.055);
+        thigh.add(thighMesh);
+
+        const knee = new THREE.Group();
+        knee.name = `knee${side}`;
+        knee.position.set(0, -0.37, 0);
+        thigh.add(knee);
+
+        // Natural calf & sturdy ankle (never tapering to a point!)
+        const shinMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.049, 0.040, 0.34, 20), isKestrel ? matSuit : matSuitDark);
+        shinMesh.position.set(0, -0.18, 0);
+        shinMesh.castShadow = true;
+        addCelOutline(shinMesh, 1.055);
+        knee.add(shinMesh);
+
+        const kneePad = new THREE.Mesh(new THREE.SphereGeometry(0.048, 16, 12), matSuitDark);
+        kneePad.scale.set(0.95, 1.05, 0.75);
+        kneePad.position.set(0, -0.01, 0.022);
+        addCelOutline(kneePad, 1.06);
+        knee.add(kneePad);
+
+        // Foot group at y = -0.53 relative to thigh (-0.02 + -0.37 + -0.53 = -0.92 from hips(0.92) => exact y = 0.00!)
+        const foot = new THREE.Group();
+        foot.name = `foot${side}`;
+        foot.position.set(0, -0.53, 0);
+        knee.add(foot);
+
+        // Calf-high boot cuff / sneaker collar
+        const bootCuff = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.054, 0.048, isKestrel ? 0.16 : 0.10, 20),
+          isKestrel ? matSuitDark : matAccent
+        );
+        bootCuff.position.set(0, isKestrel ? 0.14 : 0.10, 0);
+        addCelOutline(bootCuff, 1.06);
+        foot.add(bootCuff);
+
+        // Sculpted 3D boot upper + rounded toe box
+        const bootBody = new THREE.Mesh(new THREE.BoxGeometry(0.098, 0.072, 0.21), matSuitDark);
+        bootBody.position.set(0, 0.052, 0.036);
+        bootBody.castShadow = true;
+        addCelOutline(bootBody, 1.06);
+        foot.add(bootBody);
+
+        const toeCap = new THREE.Mesh(new THREE.SphereGeometry(0.049, 18, 14), isKestrel ? matAccent : toonMat(PALETTE.white));
+        toeCap.scale.set(1.0, 0.76, 1.15);
+        toeCap.position.set(0, 0.044, 0.125);
+        addCelOutline(toeCap, 1.06);
+        foot.add(toeCap);
+
+        // Flat rubber sole resting strictly at y = 0.000
+        const sole = new THREE.Mesh(
+          new THREE.BoxGeometry(0.104, 0.024, 0.245),
+          toonMat(isKestrel ? PALETTE.vermilion : PALETTE.cobaltLight)
+        );
+        sole.position.set(0, 0.012, 0.044);
+        addCelOutline(sole, 1.05);
+        foot.add(sole);
+
+        limbs[`thigh${side}`] = thigh;
+        limbs[`knee${side}`] = knee;
+        limbs[`foot${side}`] = foot;
+      }
+
+      // ---------------- SIGNATURE GADGETS (YO-YO TETHER DISC & KINETIC BO-STAFF) ----------------
+      let yoyo = null;
+      let staff = null;
+
+      if (isKestrel) {
+        yoyo = new THREE.Group();
+        yoyo.name = 'yoyo';
+        yoyo.position.set(0, -0.04, 0.03);
+        limbs.handR.add(yoyo);
+
+        const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, 0.038, 24), toonMat(PALETTE.vermilion));
+        disc.rotation.z = Math.PI * 0.5;
+        addCelOutline(disc, 1.07);
+        yoyo.add(disc);
+
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.044, 18), toonMat(PALETTE.amber));
+        hub.rotation.z = Math.PI * 0.5;
+        yoyo.add(hub);
+      } else {
+        staff = new THREE.Group();
+        staff.name = 'staff';
+        staff.position.set(0.02, -0.02, 0.01);
+        limbs.handR.add(staff);
+
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1.56, 16), matDarkSteel);
+        addCelOutline(shaft, 1.08);
+        staff.add(shaft);
+
+        const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.027, 0.027, 0.28, 16), toonMat(PALETTE.cobalt));
+        staff.add(grip);
+
+        for (const s of [-1, 1]) {
+          const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.14, 16), toonMat(PALETTE.cobaltLight));
+          tip.position.y = s * 0.78;
+          addCelOutline(tip, 1.08);
+          staff.add(tip);
+        }
+      }
+
+      root.userData.rig = {
+        hips, torso, head, eyes, ponytail, yoyo, staff,
+        ...limbs
+      };
+      return root;
+    }
+
+    // Build Hero Container & Both Runners
+    const heroAnchor = new THREE.Group();
+    scene.add(heroAnchor);
+
+    const kestrelHero = buildStylizedHero({
+      id: 'kestrel',
+      suitColor: PALETTE.vermilion,
+      darkColor: PALETTE.charcoal,
+      accentColor: PALETTE.amber,
+      skinColor: 0xF2C6A0,
+      hairColor: 0x231B18,
+      irisColor: 0xD97706 // Rich golden-amber
+    });
+
+    const bastionHero = buildStylizedHero({
+      id: 'bastion',
+      suitColor: PALETTE.cobalt,
+      darkColor: PALETTE.slateDark,
+      accentColor: PALETTE.cobaltLight,
+      skinColor: 0xD9A479,
+      hairColor: 0x1E2430,
+      irisColor: 0x0EA5E9 // Vibrant electric cyan
+    });
+
+    heroAnchor.add(kestrelHero);
+    heroAnchor.add(bastionHero);
+
+    // ---------------- FLAT CONCENTRIC CONTACT SHADOWS (ZERO GRADIENTS, NEVER FLOATING) ----------------
+    function createFlatContactShadow() {
+      const grp = new THREE.Group();
+      const outerMat = new THREE.MeshBasicMaterial({
+        color: 0x0F172A,
+        transparent: true,
+        opacity: 0.22,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2
+      });
+      const innerMat = new THREE.MeshBasicMaterial({
+        color: 0x0F172A,
+        transparent: true,
+        opacity: 0.36,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -3
+      });
+
+      const outer = new THREE.Mesh(new THREE.CircleGeometry(0.46, 24), outerMat);
+      outer.rotation.x = -Math.PI * 0.5;
+      outer.scale.set(1.15, 0.72, 1);
+
+      const inner = new THREE.Mesh(new THREE.CircleGeometry(0.27, 20), innerMat);
+      inner.rotation.x = -Math.PI * 0.5;
+      inner.position.y = 0.002;
+      inner.scale.set(1.15, 0.72, 1);
+
+      grp.add(outer, inner);
+      grp.userData.outerMat = outerMat;
+      grp.userData.innerMat = innerMat;
+      scene.add(grp);
+      return grp;
+    }
+
+    const shadowPrimary = createFlatContactShadow();
+    const shadowSecondary = createFlatContactShadow();
+
+    /* =========================================================================
+       5. HERO POSE & ANIMATION CONTROLLER
+          - Menu Pose: Bastion holds bo-staff strictly vertical outside his outer hip/boot,
+            bottom tip resting at y = deckTopY + 0.02 well behind any front parapet!
+          - Grapple Pose: Kestrel's right arm locks raised overhead aiming directly at anchor!
+       ========================================================================= */
+    function poseHero(hero, t, mode, extra = {}) {
+      const r = hero.userData.rig;
+      const isKestrel = hero.name === 'kestrel';
+
+      // Reset base transforms
+      r.hips.position.set(0, 0.92, 0);
+      r.hips.rotation.set(0, 0, 0);
+      r.torso.rotation.set(0, 0, 0);
+      r.head.rotation.set(0, 0, 0);
+      r.shoulderL.rotation.set(0, 0, 0);
+      r.shoulderR.rotation.set(0, 0, 0);
+      r.elbowL.rotation.set(0, 0, 0);
+      r.elbowR.rotation.set(0, 0, 0);
+      r.thighL.rotation.set(0, 0, 0);
+      r.thighR.rotation.set(0, 0, 0);
+      r.kneeL.rotation.set(0, 0, 0);
+      r.kneeR.rotation.set(0, 0, 0);
+      r.footL.rotation.set(0, 0, 0);
+      r.footR.rotation.set(0, 0, 0);
+
+      // Keep eyes 100% open in menu and closeup inspection; subtle rare blink only during normal play
+      const blink = (mode === 'menu' || extra.closeup) ? 1.0 : (Math.sin(t * 1.9) > 0.985 ? 0.25 : 1.0);
+      r.eyes[0].scale.y = blink;
+      r.eyes[1].scale.y = blink;
+
+      if (r.staff) {
+        r.staff.visible = true;
+        r.staff.scale.set(1, 1, 1);
+      }
+
+      if (mode === 'menu') {
+        const breathe = Math.sin(t * 2.1 + (isKestrel ? 0 : 1.2)) * 0.012;
+        r.hips.position.y = 0.92 + Math.max(0, breathe);
+        r.torso.rotation.x = 0.02 * Math.sin(t * 2.1);
+
+        // Natural slight knee/elbow bend with boot soles flush on deck
+        r.thighL.rotation.set(-0.06, 0, -0.05);
+        r.kneeL.rotation.set(0.12, 0, 0);
+        r.footL.rotation.set(-0.06, 0, 0);
+
+        r.thighR.rotation.set(0.05, 0, 0.06);
+        r.kneeR.rotation.set(0.06, 0, 0);
+        r.footR.rotation.set(-0.11, 0, 0);
+
+        if (isKestrel) {
+          r.head.rotation.set(0.02, 0.10, 0);
+          r.shoulderL.rotation.set(0.10, 0, -0.22);
+          r.elbowL.rotation.set(-0.42, 0, 0);
+          r.shoulderR.rotation.set(-0.34, 0, 0.24);
+          r.elbowR.rotation.set(-0.55, 0, 0);
+          if (r.yoyo) r.yoyo.rotation.x = t * 4.0;
+          if (r.ponytail) r.ponytail.rotation.set(0.12 + Math.sin(t * 2.0) * 0.06, 0, 0.08);
+        } else {
+          // BASTION MENU STANCE: Right arm held outward (+X outer side), staff strictly VERTICAL
+          // outside his torso/hip width with bottom tip resting cleanly at y = +0.02 above deck!
+          r.head.rotation.set(0.02, -0.10, 0);
+          r.shoulderL.rotation.set(0.12, 0, -0.24);
+          r.elbowL.rotation.set(-0.45, 0, 0);
+
+          r.shoulderR.rotation.set(0.0, 0, 0.42);
+          r.elbowR.rotation.set(0.0, 0, -0.36); // Forearm nearly vertical at x ≈ +0.29 (well outside 0.14 hip)
+          if (r.staff) {
+            // Staff shaft half-length = 0.85 (with tip). Hand sits at y ≈ 0.88 -> offset y = -0.01 puts bottom tip at y = +0.02!
+            r.staff.position.set(0.05, -0.01, 0.0);
+            r.staff.rotation.set(0.0, 0.0, -0.06); // Zero forward X-tilt, zero torso or curb clipping!
+          }
+        }
+        return;
+      }
+
+      // Reset Bastion's staff for active gameplay
+      if (r.staff) {
+        r.staff.visible = !extra.hideStaffForPlant;
+        r.staff.position.set(0.02, -0.02, 0.01);
+        r.staff.rotation.set(0.35, 0, 0.12);
+        r.staff.scale.set(1, 1, 1);
+      }
+
+      if (mode === 'grapple') {
+        // LOCK Kestrel's right arm raised high overhead aiming directly toward the grapple anchor!
+        const aimAngle = extra.grapplePitch !== undefined ? extra.grapplePitch : -2.65;
+        r.torso.rotation.x = 0.18;
+        r.head.rotation.x = -0.28;
+        r.shoulderR.rotation.set(aimAngle, 0, 0.14);
+        r.elbowR.rotation.set(-0.12, 0, 0); // Extended straight overhead!
+        r.shoulderL.rotation.set(0.45, 0, -0.35);
+        r.elbowL.rotation.set(-0.75, 0, 0);
+        r.thighL.rotation.set(-0.42, 0, -0.04);
+        r.kneeL.rotation.set(0.68, 0, 0);
+        r.thighR.rotation.set(0.24, 0, 0.04);
+        r.kneeR.rotation.set(0.45, 0, 0);
+        if (r.ponytail) r.ponytail.rotation.set(-0.45, 0, 0);
+      } else if (mode === 'vault') {
+        r.torso.rotation.x = 0.36;
+        r.head.rotation.x = -0.22;
+        r.shoulderR.rotation.set(-1.58, 0, 0.16);
+        r.elbowR.rotation.set(-0.24, 0, 0);
+        r.shoulderL.rotation.set(-1.12, 0, -0.26);
+        r.elbowL.rotation.set(-0.45, 0, 0);
+        r.thighL.rotation.set(-0.78, 0, -0.04);
+        r.kneeL.rotation.set(1.10, 0, 0);
+        r.thighR.rotation.set(0.38, 0, 0.04);
+        r.kneeR.rotation.set(0.56, 0, 0);
+        if (r.staff) {
+          r.staff.rotation.set(1.08, 0, 0.08);
+          r.staff.scale.set(1, 1.28, 1);
+        }
+      } else if (mode === 'jump') {
+        r.torso.rotation.x = 0.22;
+        r.head.rotation.x = -0.14;
+        r.shoulderL.rotation.set(-0.75, 0, -0.28);
+        r.elbowL.rotation.set(-0.55, 0, 0);
+        r.shoulderR.rotation.set(-0.85, 0, 0.28);
+        r.elbowR.rotation.set(-0.45, 0, 0);
+        r.thighL.rotation.set(-0.58, 0, -0.04);
+        r.kneeL.rotation.set(0.92, 0, 0);
+        r.thighR.rotation.set(0.28, 0, 0.04);
+        r.kneeR.rotation.set(0.52, 0, 0);
+        if (r.ponytail) r.ponytail.rotation.set(-0.38, 0, 0);
+      } else if (mode === 'run') {
+        const cyc = t * 13.5;
+        const s = Math.sin(cyc);
+        const c = Math.cos(cyc);
+        r.hips.position.y = 0.92 + Math.abs(c) * 0.045;
+        r.torso.rotation.set(0.20, -s * 0.10, 0);
+        r.head.rotation.set(-0.10, s * 0.06, 0);
+
+        r.shoulderL.rotation.set(s * 0.85, 0, -0.16);
+        r.elbowL.rotation.set(-0.65 - Math.max(0, -s) * 0.35, 0, 0);
+        r.shoulderR.rotation.set(-s * 0.85, 0, 0.16);
+        r.elbowR.rotation.set(-0.65 - Math.max(0, s) * 0.35, 0, 0);
+
+        r.thighL.rotation.set(-s * 0.88, 0, -0.03);
+        r.kneeL.rotation.set(Math.max(0.08, s * 0.95 + 0.25), 0, 0);
+        r.footL.rotation.set(-s * 0.25, 0, 0);
+
+        r.thighR.rotation.set(s * 0.88, 0, 0.03);
+        r.kneeR.rotation.set(Math.max(0.08, -s * 0.95 + 0.25), 0, 0);
+        r.footR.rotation.set(s * 0.25, 0, 0);
+
+        if (r.yoyo) r.yoyo.rotation.x = t * 12.0;
+        if (r.ponytail) r.ponytail.rotation.set(-0.35 + c * 0.14, 0, s * 0.10);
+      } else {
+        // Active gameplay idle
+        const b = Math.sin(t * 2.4) * 0.012;
+        r.hips.position.y = 0.92 + Math.max(0, b);
+        r.torso.rotation.x = 0.04;
+        r.shoulderL.rotation.set(0.08, 0, -0.18);
+        r.elbowL.rotation.set(-0.38, 0, 0);
+        r.shoulderR.rotation.set(-0.14, 0, 0.18);
+        r.elbowR.rotation.set(-0.44, 0, 0);
+        r.thighL.rotation.set(-0.05, 0, -0.04);
+        r.kneeL.rotation.set(0.10, 0, 0);
+        r.footL.rotation.set(-0.05, 0, 0);
+        r.thighR.rotation.set(0.05, 0, 0.04);
+        r.kneeR.rotation.set(0.06, 0, 0);
+        r.footR.rotation.set(-0.11, 0, 0);
+        if (r.yoyo) r.yoyo.rotation.x = t * 4.0;
+        if (r.ponytail) r.ponytail.rotation.set(0.10 + b * 2, 0, 0);
+      }
+    }
+
+    /* =========================================================================
+       6. ARCHITECTURAL SKYLINE ARCHETYPES & GROUNDED ROOFTOP PROPS
+       ========================================================================= */
+    const worldGroup = new THREE.Group();
+    scene.add(worldGroup);
+
+    function addWindowGrid(parent, width, height, depthZ, rows, cols) {
+      const marginX = width * 0.14;
+      const marginY = 1.4;
+      const usableW = Math.max(0.8, width - marginX * 2);
+      const usableH = Math.max(1.5, height - marginY * 2.2);
+      const cellW = usableW / cols;
+      const cellH = usableH / rows;
+      const paneW = cellW * 0.66;
+      const paneH = cellH * 0.62;
+
+      for (let r = 0; r < rows; r++) {
+        const py = marginY + (r + 0.5) * cellH;
+        for (let c = 0; c < cols; c++) {
+          const px = -usableW * 0.5 + (c + 0.5) * cellW;
+          const pane = new THREE.Mesh(new THREE.PlaneGeometry(paneW, paneH), matWindowGlass);
+          pane.position.set(px, py, depthZ + 0.02);
+          parent.add(pane);
+
+          // Crisp flat sky-glint strip on select panes for glass reflectance contrast
+          if ((r + c) % 3 === 0) {
+            const glint = new THREE.Mesh(new THREE.PlaneGeometry(paneW * 0.22, paneH * 0.82), matWindowGlint);
+            glint.position.set(px - paneW * 0.24, py, depthZ + 0.032);
+            parent.add(glint);
+          }
+        }
+      }
+    }
+
+    // 5 Distinct Cel-Outlined Midground Building Archetypes (Zero adjacent repetition)
+    function buildSkylineTower(archetype, bw, bh, bd) {
+      const g = new THREE.Group();
+      const palettes = [
+        PALETTE.slateMid,
+        PALETTE.steelBlue,
+        PALETTE.terracotta,
+        PALETTE.limestone,
+        PALETTE.slateDark
+      ];
+      const bodyMat = toonMat(palettes[archetype % palettes.length]);
+      const trimMat = toonMat(PALETTE.ink);
+
+      const mainBox = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), bodyMat);
+      mainBox.position.y = bh * 0.5;
+      addCelOutline(mainBox, 1.03);
+      g.add(mainBox);
+
+      const rows = Math.max(3, Math.min(9, Math.floor(bh / 2.6)));
+      const cols = Math.max(2, Math.min(5, Math.floor(bw / 1.9)));
+      addWindowGrid(g, bw, bh, bd * 0.5, rows, cols);
+
+      if (archetype === 0) {
+        // Archetype 0: Stepped Art-Deco Spire Tower
+        const tier1 = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.72, 2.4, bd * 0.72), bodyMat);
+        tier1.position.y = bh + 1.2;
+        addCelOutline(tier1, 1.04);
+        g.add(tier1);
+
+        const tier2 = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.44, 1.8, bd * 0.44), trimMat);
+        tier2.position.y = bh + 3.3;
+        g.add(tier2);
+
+        const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.16, 3.4, 8), matBrushedSteel);
+        spire.position.y = bh + 5.9;
+        g.add(spire);
+      } else if (archetype === 1) {
+        // Archetype 1: Steel-Blue Curtain-Wall High-Rise with Angled Crown & Twin Silver Chillers
+        const crown = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.3, 0.75, bd + 0.3), trimMat);
+        crown.position.y = bh + 0.375;
+        g.add(crown);
+
+        for (const s of [-1, 1]) {
+          const chiller = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.26, 1.15, bd * 0.42), matBrushedSteel);
+          chiller.position.set(s * bw * 0.24, bh + 1.32, 0);
+          addCelOutline(chiller, 1.05);
+          g.add(chiller);
+        }
+      } else if (archetype === 2) {
+        // Archetype 2: Terracotta Mid-Rise with Cornice & Water Tower on Legs
+        const cornice = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.4, 0.55, bd + 0.4), trimMat);
+        cornice.position.y = bh + 0.275;
+        g.add(cornice);
+
+        for (const lx of [-0.42, 0.42]) {
+          for (const lz of [-0.42, 0.42]) {
+            const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.3, 8), matDarkSteel);
+            leg.position.set(bw * 0.18 + lx, bh + 1.15, lz);
+            g.add(leg);
+          }
+        }
+        const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 1.45, 14), toonMat(0x8C4A32));
+        tank.position.set(bw * 0.18, bh + 2.45, 0);
+        addCelOutline(tank, 1.05);
+        g.add(tank);
+
+        const roofCone = new THREE.Mesh(new THREE.ConeGeometry(0.80, 0.65, 14), matDarkSteel);
+        roofCone.position.set(bw * 0.18, bh + 3.5, 0);
+        g.add(roofCone);
+      } else if (archetype === 3) {
+        // Archetype 3: Limestone Setback Office with Penthouse Bulkhead & Comms Dish
+        const bulkhead = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.46, 1.9, bd * 0.52), matConcreteBody);
+        bulkhead.position.set(-bw * 0.16, bh + 0.95, 0);
+        addCelOutline(bulkhead, 1.04);
+        g.add(bulkhead);
+
+        const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 1.7, 8), matDarkSteel);
+        mast.position.set(bw * 0.24, bh + 0.85, 0);
+        g.add(mast);
+
+        const dish = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.35, 12), matBrushedSteel);
+        dish.position.set(bw * 0.24, bh + 1.75, 0.12);
+        dish.rotation.x = Math.PI * 0.35;
+        g.add(dish);
+      } else {
+        // Archetype 4: Chamfered Slate Building with Sawtooth Skylight Roof
+        for (let i = -1; i <= 1; i++) {
+          const ridge = new THREE.Mesh(new THREE.ConeGeometry(bw * 0.22, 1.15, 4), matBrushedSteel);
+          ridge.position.set(i * bw * 0.28, bh + 0.58, 0);
+          ridge.rotation.y = Math.PI * 0.25;
+          addCelOutline(ridge, 1.05);
+          g.add(ridge);
+        }
+      }
+      return g;
+    }
+
+    // Foreground Rooftop Platform Slab (Top deck strictly at local y = 0)
+    function buildRooftopSlab(cx, y, w, d, leftHazard, rightHazard, hasSub) {
+      const grp = new THREE.Group();
+      grp.position.set(cx, y, 0);
+
+      const deckH = 0.72;
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(w, deckH, d), matConcreteDeck);
+      deck.position.y = -deckH * 0.5;
+      deck.receiveShadow = true;
+      deck.castShadow = true;
+      addCelOutline(deck, 1.015);
+      grp.add(deck);
+
+      // Front fascia trim band
+      const fascia = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, 0.16, d + 0.06), matConcreteDark);
+      fascia.position.y = -0.10;
+      grp.add(fascia);
+
+      // Clean back concrete parapet coping (z = -d/2 + 0.16, well behind z = 0 run lane)
+      const backParapet = new THREE.Mesh(new THREE.BoxGeometry(w, 0.34, 0.28), matParapet);
+      backParapet.position.set(0, 0.17, -d * 0.5 + 0.16);
+      backParapet.receiveShadow = true;
+      addCelOutline(backParapet, 1.03);
+      grp.add(backParapet);
+
+      // Hazard yellow-and-ink curb blocks ONLY on final 2.0m takeoff/landing edges!
+      const hazLen = Math.min(2.0, w * 0.26);
+      const hazMat = new THREE.MeshToonMaterial({ map: hazardTex, gradientMap: toonRamp });
+      if (leftHazard) {
+        const hL = new THREE.Mesh(new THREE.BoxGeometry(hazLen, 0.22, d + 0.08), hazMat);
+        hL.position.set(-w * 0.5 + hazLen * 0.5, -0.09, 0);
+        grp.add(hL);
+      }
+      if (rightHazard) {
+        const hR = new THREE.Mesh(new THREE.BoxGeometry(hazLen, 0.22, d + 0.08), hazMat);
+        hR.position.set(w * 0.5 - hazLen * 0.5, -0.09, 0);
+        grp.add(hR);
+      }
+
+      // Metallic HVAC & vent props along back parapet on wider slabs (never blocking z = 0 run lane)
+      if (w >= 16) {
+        const hvac = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.95, 0.85), matBrushedSteel);
+        hvac.position.set(-w * 0.18, 0.475, -d * 0.5 + 0.55);
+        hvac.castShadow = true;
+        addCelOutline(hvac, 1.05);
+        grp.add(hvac);
+
+        const grille = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.08, 14), matDarkSteel);
+        grille.rotation.x = Math.PI * 0.5;
+        grille.position.set(-w * 0.18, 0.50, -d * 0.5 + 0.99);
+        grp.add(grille);
+      }
+
+      // Solid lower building substructure beneath major decks so rooftops feel anchored
+      if (hasSub) {
+        const subH = 16;
+        const sub = new THREE.Mesh(new THREE.BoxGeometry(w - 0.3, subH, d - 0.3), matConcreteBody);
+        sub.position.y = -deckH - subH * 0.5;
+        sub.receiveShadow = true;
+        addCelOutline(sub, 1.012);
+        grp.add(sub);
+      }
+
+      return grp;
+    }
+
+    // Grounded Rooftop Tutorial / Route Sign (Mounted on 2 vertical steel posts anchored into the slab!)
+    function buildGroundedSign(topText, bottomText, accentHex) {
+      const grp = new THREE.Group();
+      const zBack = -1.08; // Behind z=0 run lane, firmly on the z=-1.7..+1.7 slab
+
+      for (const sx of [-0.82, 0.82]) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.055, 2.35, 10), matDarkSteel);
+        post.position.set(sx, 1.05, zBack);
+        addCelOutline(post, 1.08);
+        grp.add(post);
+
+        const footPlate = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.12, 0.22), matConcreteDark);
+        footPlate.position.set(sx, 0.03, zBack);
+        grp.add(footPlate);
+      }
+
+      const backing = new THREE.Mesh(new THREE.BoxGeometry(2.34, 1.18, 0.10), toonMat(PALETTE.ink));
+      backing.position.set(0, 2.15, zBack);
+      grp.add(backing);
+
+      const signTex = makeSignTexture(topText, bottomText, accentHex);
+      const signMat = new THREE.MeshBasicMaterial({ map: signTex });
+      const face = new THREE.Mesh(new THREE.PlaneGeometry(2.24, 1.10), signMat);
+      face.position.set(0, 2.15, zBack + 0.06);
+      face.userData.disposeTex = signTex;
+      face.userData.disposeMat = signMat;
+      grp.add(face);
+
+      return grp;
+    }
+
+    // Grounded Crane Tether Anchor + Compact Target Ring
+    function buildCraneAnchor(anchorY, lowY) {
+      const grp = new THREE.Group();
+      const mastHeight = Math.max(8, anchorY - lowY + 11);
+
+      // Background crane mast & horizontal jib arm supporting the tether point
+      const mast = new THREE.Mesh(new THREE.BoxGeometry(0.42, mastHeight, 0.42), matDarkSteel);
+      mast.position.set(-1.6, 1.1 - mastHeight * 0.5, -2.1);
+      addCelOutline(mast, 1.04);
+      grp.add(mast);
+
+      const jib = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.30, 0.34), toonMat(PALETTE.amber));
+      jib.position.set(0.0, 1.05, -2.1);
+      addCelOutline(jib, 1.05);
+      grp.add(jib);
+
+      const crossArm = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 2.2), matDarkSteel);
+      crossArm.position.set(0, 1.05, -1.0);
+      grp.add(crossArm);
+
+      const dropCable = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.05, 8), matDarkSteel);
+      dropCable.position.set(0, 0.52, 0);
+      grp.add(dropCable);
+
+      const hub = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 14), toonMat(PALETTE.vermilion));
+      addCelOutline(hub, 1.08);
+      grp.add(hub);
+
+      const targetRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.38, 0.52, 24),
+        new THREE.MeshBasicMaterial({ color: PALETTE.amber, side: THREE.DoubleSide })
+      );
+      targetRing.position.z = 0.05;
+      grp.add(targetRing);
+
+      grp.userData.targetRing = targetRing;
+      return grp;
+    }
+
+    // Fragile Collapsing Concrete Bridge Slab
+    function buildFragileTile() {
+      const grp = new THREE.Group();
+      const slabMat = new THREE.MeshToonMaterial({ map: crackedTexLight, gradientMap: toonRamp });
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.34, 2.5), slabMat);
+      slab.position.y = -0.17;
+      slab.castShadow = true;
+      slab.receiveShadow = true;
+      slab.userData.disposeMat = slabMat;
+      addCelOutline(slab, 1.03);
+      grp.add(slab);
+
+      grp.userData.slabMat = slabMat;
+      return grp;
+    }
+
+    // Collectibles: Relay Cell (+8s) & Surge Canister (Speed Boost)
+    function buildCollectible(kind) {
+      const grp = new THREE.Group();
+      if (kind === 'surge') {
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.62, 16), toonMat(PALETTE.cobalt));
+        body.rotation.z = Math.PI * 0.35;
+        addCelOutline(body, 1.08);
+        grp.add(body);
+
+        const band = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.16, 16), toonMat(PALETTE.cobaltLight));
+        band.rotation.z = Math.PI * 0.35;
+        grp.add(band);
+      } else {
+        const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), toonMat(PALETTE.amber));
+        addCelOutline(core, 1.08);
+        grp.add(core);
+
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.055, 8, 20), toonMat(PALETTE.vermilion));
+        ring.rotation.x = 1.05;
+        grp.add(ring);
+      }
+      return grp;
+    }
+
+    // Grounded Armored Hazard Barricade (Includes plinth extending -0.15 into rooftop deck so zero air gap!)
+    function buildBarricade() {
+      const grp = new THREE.Group();
+
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.32, 2.5), matConcreteDark);
+      plinth.position.y = 0.01; // Spans y = -0.15 to +0.17, deeply anchored into slab!
+      addCelOutline(plinth, 1.03);
+      grp.add(plinth);
+
+      const wallMat = new THREE.MeshToonMaterial({ map: hazardTex, gradientMap: toonRamp });
+      const lowerWall = new THREE.Mesh(new THREE.BoxGeometry(1.42, 1.05, 2.2), wallMat);
+      lowerWall.position.y = 0.68;
+      lowerWall.castShadow = true;
+      addCelOutline(lowerWall, 1.04);
+      grp.add(lowerWall);
+
+      const topBar = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.24, 2.26), matDarkSteel);
+      topBar.position.y = 1.82;
+      addCelOutline(topBar, 1.04);
+      grp.add(topBar);
+
+      for (const pz of [-0.95, 0.95]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.72, 0.22), matBrushedSteel);
+        post.position.set(0, 1.45, pz);
+        grp.add(post);
+      }
+
+      const beaconMat = new THREE.MeshBasicMaterial({ color: PALETTE.vermilion });
+      const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 12), beaconMat);
+      beacon.position.set(0, 2.04, 0);
+      beacon.userData.disposeMat = beaconMat;
+      addCelOutline(beacon, 1.09);
+      grp.add(beacon);
+
+      grp.userData.beacon = beacon;
+      return grp;
+    }
+
+    // Extraction Spire Goal Monument
+    function buildExtractionSpire() {
+      const grp = new THREE.Group();
+
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.75, 0.45, 8), matConcreteDark);
+      base.position.y = 0.225;
+      addCelOutline(base, 1.03);
+      grp.add(base);
+
+      const pylon = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.52, 5.2, 8), matBrushedSteel);
+      pylon.position.y = 2.8;
+      pylon.castShadow = true;
+      addCelOutline(pylon, 1.04);
+      grp.add(pylon);
+
+      const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.68, 0), toonMat(PALETTE.emerald));
+      core.position.y = 5.9;
+      addCelOutline(core, 1.07);
+      grp.add(core);
+
+      const ringA = new THREE.Mesh(new THREE.TorusGeometry(1.12, 0.08, 8, 24), toonMat(PALETTE.amber));
+      ringA.position.y = 5.9;
+      ringA.rotation.x = 1.1;
+      grp.add(ringA);
+
+      const ringB = new THREE.Mesh(new THREE.TorusGeometry(1.42, 0.06, 8, 24), toonMat(PALETTE.cobaltLight));
+      ringB.position.y = 5.9;
+      ringB.rotation.y = 0.8;
+      grp.add(ringB);
+
+      grp.userData = { core, ringA, ringB };
+      return grp;
+    }
+
+    // Cel-Outlined Patrol Drone with Attached Gimbal Searchlight Cone
+    function buildPatrolDrone() {
+      const grp = new THREE.Group();
+
+      const hull = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.50, 0.26, 6), toonMat(PALETTE.slateDark));
+      hull.castShadow = true;
+      addCelOutline(hull, 1.06);
+      grp.add(hull);
+
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.10, 0.12), new THREE.MeshBasicMaterial({ color: PALETTE.vermilion }));
+      visor.position.set(0, 0.02, 0.44);
+      grp.add(visor);
+
+      const rotors = [];
+      const offsets = [
+        [-0.52, 0.42], [0.52, 0.42],
+        [-0.52, -0.42], [0.52, -0.42]
+      ];
+      offsets.forEach(([ox, oz]) => {
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.06, 0.08), matDarkSteel);
+        arm.position.set(ox * 0.55, 0.05, oz * 0.55);
+        arm.rotation.y = Math.atan2(-oz, ox);
+        grp.add(arm);
+
+        const guard = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.032, 8, 16), toonMat(PALETTE.amber));
+        guard.rotation.x = Math.PI * 0.5;
+        guard.position.set(ox, 0.08, oz);
+        grp.add(guard);
+
+        const bladePivot = new THREE.Group();
+        bladePivot.position.set(ox, 0.09, oz);
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.015, 0.05), toonMat(PALETTE.ink));
+        bladePivot.add(blade);
+        grp.add(bladePivot);
+        rotors.push(bladePivot);
+      });
+
+      // Underbelly Gimbal Lens + Directly Attached Translucent Searchlight Cone
+      const gimbal = new THREE.Group();
+      gimbal.position.set(0, -0.15, 0);
+      grp.add(gimbal);
+
+      const lens = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), new THREE.MeshBasicMaterial({ color: PALETTE.vermilionLight }));
+      gimbal.add(lens);
+
+      const coneH = 3.1;
+      const cone = new THREE.Mesh(
+        new THREE.ConeGeometry(0.95, coneH, 16, 1, true),
+        new THREE.MeshBasicMaterial({
+          color: PALETTE.vermilionLight,
+          transparent: true,
+          opacity: 0.16,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        })
+      );
+      cone.position.y = -coneH * 0.5 - 0.06;
+      gimbal.add(cone);
+
+      grp.userData = { rotors, gimbal, cone };
+      return grp;
+    }
+
+    /* =========================================================================
+       7. TETHER RETICLE, CORD & FLAT GEOMETRIC VFX
+       ========================================================================= */
+    const aimReticle = new THREE.Group();
+    {
+      const outer = new THREE.Mesh(
+        new THREE.RingGeometry(0.30, 0.42, 24),
+        new THREE.MeshBasicMaterial({ color: PALETTE.amber, side: THREE.DoubleSide })
+      );
+      const inner = new THREE.Mesh(
+        new THREE.CircleGeometry(0.09, 14),
+        new THREE.MeshBasicMaterial({ color: PALETTE.vermilion, side: THREE.DoubleSide })
+      );
+      aimReticle.add(outer, inner);
+      aimReticle.userData.outer = outer;
+      aimReticle.visible = false;
+      scene.add(aimReticle);
+    }
+
+    const grappleCord = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.032, 0.032, 1.0, 10),
+      new THREE.MeshBasicMaterial({ color: PALETTE.vermilion })
+    );
+    grappleCord.visible = false;
+    scene.add(grappleCord);
+
+    const swapRingFX = new THREE.Group();
+    {
+      const rA = new THREE.Mesh(
+        new THREE.RingGeometry(0.55, 0.72, 24),
+        new THREE.MeshBasicMaterial({ color: PALETTE.amber, transparent: true, opacity: 1, side: THREE.DoubleSide })
+      );
+      const rB = new THREE.Mesh(
+        new THREE.RingGeometry(0.32, 0.44, 24),
+        new THREE.MeshBasicMaterial({ color: PALETTE.cobaltLight, transparent: true, opacity: 1, side: THREE.DoubleSide })
+      );
+      swapRingFX.add(rA, rB);
+      swapRingFX.visible = false;
+      scene.add(swapRingFX);
+    }
+
+    // 3D Planted Bo-Staff Catapult Pole & Slab Shockwave Ring FX
+    const vaultPoleFX = new THREE.Group();
+    {
+      const polePivot = new THREE.Group();
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.030, 2.35, 14), matDarkSteel);
+      shaft.position.y = 1.175;
+      addCelOutline(shaft, 1.08);
+      polePivot.add(shaft);
+
+      const coreGlow = new THREE.Mesh(new THREE.CylinderGeometry(0.033, 0.033, 0.65, 14), toonMat(PALETTE.cobalt));
+      coreGlow.position.y = 1.18;
+      polePivot.add(coreGlow);
+
+      const baseTip = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.052, 0.16, 14), toonMat(PALETTE.cobaltLight));
+      baseTip.position.y = 0.08;
+      addCelOutline(baseTip, 1.08);
+      polePivot.add(baseTip);
+
+      const topTip = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.034, 0.16, 14), toonMat(PALETTE.cobaltLight));
+      topTip.position.y = 2.30;
+      addCelOutline(topTip, 1.08);
+      polePivot.add(topTip);
+
+      const slabRingMat = new THREE.MeshBasicMaterial({
+        color: PALETTE.cobaltLight,
+        transparent: true,
+        opacity: 0.95,
+        side: THREE.DoubleSide
+      });
+      const slabRing = new THREE.Mesh(new THREE.RingGeometry(0.22, 0.42, 24), slabRingMat);
+      slabRing.rotation.x = -Math.PI * 0.5;
+      slabRing.position.y = 0.025;
+
+      vaultPoleFX.add(polePivot, slabRing);
+      vaultPoleFX.userData = { polePivot, slabRing, slabRingMat };
+      vaultPoleFX.visible = false;
+      scene.add(vaultPoleFX);
+    }
+
+    // Flat Diamond Burst Particles & Speed Surge Streaks
+    const particles = [];
+    const particleGeo = new THREE.OctahedronGeometry(0.14, 0);
+    function spawnBurst(pos, colorHex, count = 7, speed = 4.5) {
+      for (let i = 0; i < count; i++) {
+        const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 1 });
+        const m = new THREE.Mesh(particleGeo, mat);
+        m.position.copy(pos);
+        const angle = (i / count) * Math.PI * 2 + Math.random() * 0.5;
+        const spd = speed * (0.55 + Math.random() * 0.65);
+        scene.add(m);
+        particles.push({
+          mesh: m,
+          vx: Math.cos(angle) * spd,
+          vy: Math.abs(Math.sin(angle)) * spd * 0.85 + 1.4,
+          vz: (Math.random() - 0.5) * 2.0,
+          age: 0,
+          life: 0.34 + Math.random() * 0.18
+        });
+      }
+    }
+
+    const streaks = [];
+    const streakGeo = new THREE.BoxGeometry(1.35, 0.07, 0.07);
+    function spawnSpeedStreak(pos, facing) {
+      const mat = new THREE.MeshBasicMaterial({ color: PALETTE.white, transparent: true, opacity: 0.85 });
+      const m = new THREE.Mesh(streakGeo, mat);
+      m.position.set(
+        pos.x - facing * (0.5 + Math.random() * 0.6),
+        pos.y + 0.45 + Math.random() * 1.15,
+        (Math.random() - 0.5) * 0.7
+      );
+      scene.add(m);
+      streaks.push({ mesh: m, vx: -facing * 12, age: 0, life: 0.24 });
+    }
+
+    function updateParticlesAndStreaks(dt) {
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.age += dt;
+        if (p.age >= p.life) {
+          scene.remove(p.mesh);
+          p.mesh.material.dispose();
+          particles.splice(i, 1);
+          continue;
+        }
+        p.vy -= 14 * dt;
+        p.mesh.position.x += p.vx * dt;
+        p.mesh.position.y += p.vy * dt;
+        p.mesh.position.z += p.vz * dt;
+        p.mesh.rotation.z += 8 * dt;
+        p.mesh.scale.setScalar(1 - p.age / p.life);
+        p.mesh.material.opacity = 1 - p.age / p.life;
+      }
+
+      for (let i = streaks.length - 1; i >= 0; i--) {
+        const s = streaks[i];
+        s.age += dt;
+        if (s.age >= s.life) {
+          scene.remove(s.mesh);
+          s.mesh.material.dispose();
+          streaks.splice(i, 1);
+          continue;
+        }
+        s.mesh.position.x += s.vx * dt;
+        s.mesh.material.opacity = 0.85 * (1 - s.age / s.life);
+      }
+    }
+
+    /* =========================================================================
+       8. SECTOR GENERATOR (Dual-Tier Routes, Grounded Props & Varied Skyline)
+       ========================================================================= */
+    let platforms = [];
+    let barricades = [];
+    let slowPatches = [];
+    let craneAnchors = [];
+    let patrolDrones = [];
+    let collectibles = [];
+    let fragileTiles = [];
+    let groundedSigns = [];
+    let clouds = [];
+    let extractionSpire = null;
+    let finishX = 210;
+
+    function clearWorld() {
+      worldGroup.traverse((obj) => {
+        if (obj.isMesh && obj.geometry) {
+          obj.geometry.dispose();
+        }
+        if (obj.userData && obj.userData.disposeTex) {
+          obj.userData.disposeTex.dispose();
+        }
+        if (obj.userData && obj.userData.disposeMat) {
+          obj.userData.disposeMat.dispose();
+        }
+      });
+      worldGroup.clear();
+      platforms = [];
+      barricades = [];
+      slowPatches = [];
+      craneAnchors = [];
+      patrolDrones = [];
+      collectibles = [];
+      fragileTiles = [];
+      groundedSigns = [];
+      clouds = [];
+      extractionSpire = null;
+    }
+
+    function registerPlatform(cx, y, w, kind = 'solid', extra = {}) {
+      const hasSub = kind === 'start' || kind === 'street' || kind === 'finish';
+      const mesh = buildRooftopSlab(
+        cx,
+        y,
+        w,
+        3.4,
+        extra.leftHazard !== false && kind !== 'start',
+        extra.rightHazard !== false && kind !== 'finish',
+        hasSub
+      );
+      worldGroup.add(mesh);
+      const plat = {
+        x1: cx - w * 0.5,
+        x2: cx + w * 0.5,
+        cx,
+        y,
+        w,
+        kind,
+        mesh
+      };
+      platforms.push(plat);
+      return plat;
+    }
+
+    function buildSector(sectorIdx) {
+      clearWorld();
+      const sector = SECTORS[sectorIdx];
+      const rng = seededRng(4096 + sectorIdx * 977);
+      const totalLen = sector.length;
+      finishX = totalLen - 9;
+
+      // 1. Varied 5-Archetype Midground Skyline (Cycled so adjacent towers NEVER repeat!)
+      let sx = -32;
+      let prevArch = -1;
+      while (sx < totalLen + 48) {
+        const arch = (prevArch + 1 + Math.floor(rng() * 4)) % 5;
+        prevArch = arch;
+        const bw = 6.2 + rng() * 3.8;
+        const bh = 15 + rng() * 14;
+        const bd = 5.0 + rng() * 2.5;
+        const bz = -10.5 - rng() * 6.5;
+        const tower = buildSkylineTower(arch, bw, bh, bd);
+        tower.position.set(sx, -11, bz);
+        worldGroup.add(tower);
+        sx += bw + 1.8 + rng() * 2.6;
+      }
+
+      // Distant horizon silhouette row for parallax depth
+      let fx = -40;
+      let prevFar = 2;
+      while (fx < totalLen + 65) {
+        const arch = (prevFar + 1 + Math.floor(rng() * 4)) % 5;
+        prevFar = arch;
+        const bw = 9 + rng() * 5;
+        const bh = 24 + rng() * 18;
+        const farTower = buildSkylineTower(arch, bw, bh, 6);
+        farTower.position.set(fx, -14, -27 - rng() * 8);
+        worldGroup.add(farTower);
+        fx += bw + 3.5 + rng() * 4;
+      }
+
+      // Flat cel-outlined clouds
+      for (let i = 0; i < 14; i++) {
+        const cg = new THREE.Group();
+        const puffs = [
+          [0, 0, 1.5, 0.75],
+          [-1.2, -0.12, 1.05, 0.58],
+          [1.25, -0.10, 1.1, 0.60]
+        ];
+        puffs.forEach((pf) => {
+          const m = new THREE.Mesh(
+            new THREE.SphereGeometry(pf[2], 14, 12),
+            new THREE.MeshBasicMaterial({ color: PALETTE.white })
+          );
+          m.scale.set(1.2, pf[3], 0.7);
+          m.position.set(pf[0], pf[1], 0);
+          addCelOutline(m, 1.045);
+          cg.add(m);
+        });
+        cg.position.set(-20 + rng() * (totalLen + 60), 17 + rng() * 7, -18 - rng() * 12);
+        worldGroup.add(cg);
+        clouds.push(cg);
+      }
+
+      // 2. Start Rooftop Pad (x = 0..26, y = 2.0 — clean deck behind z=+1.7, heroes stand at x=5.45..6.65)
+      const startPlat = registerPlatform(13, 2.0, 26, 'start', { leftHazard: false, rightHazard: true });
+
+      if (sectorIdx === 0) {
+        const sign1 = buildGroundedSign('KESTREL / BASTION', 'RUN [A / D]  SWAP [Q]', '#1E56D9');
+        sign1.position.set(14.5, startPlat.y, 0);
+        worldGroup.add(sign1);
+        groundedSigns.push(sign1);
+      }
+
+      // 3. Procedural Dual-Tier Segments
+      let cursorX = 26;
+      let segIndex = 0;
+
+      while (cursorX < totalLen - 38) {
+        segIndex++;
+        const gapW = (6.8 + rng() * 4.2) * sector.gapScale;
+        const segW = 20 + rng() * 8;
+        const lowY = 2.0 + ((segIndex % 3) - 1) * 0.45;
+        const highY = lowY + 4.9 + (segIndex % 2) * 0.55;
+
+        // Overhead Crane Tether Anchor spanning the gap into this segment
+        const anchorX = cursorX + gapW * 0.5;
+        const anchorY = highY + 4.2;
+        const crane = buildCraneAnchor(anchorY, lowY);
+        crane.position.set(anchorX, anchorY, 0);
+        worldGroup.add(crane);
+        craneAnchors.push({
+          mesh: crane,
+          ring: crane.userData.targetRing,
+          pos: new THREE.Vector3(anchorX, anchorY, 0)
+        });
+
+        // Optional fragile collapsing concrete bridge on wider gaps
+        if (gapW > 8.6) {
+          const fTile = buildFragileTile();
+          fTile.position.set(anchorX, lowY + 1.4, 0);
+          worldGroup.add(fTile);
+          const tileRec = {
+            x1: anchorX - 1.6,
+            x2: anchorX + 1.6,
+            y: lowY + 1.4,
+            homeY: lowY + 1.4,
+            kind: 'fragile',
+            state: 'idle',
+            timer: 0,
+            mesh: fTile
+          };
+          platforms.push(tileRec);
+          fragileTiles.push(tileRec);
+        }
+
+        // Reward cell mid-swing along the high arc
+        const swingCell = buildCollectible(segIndex % 2 === 0 ? 'surge' : 'cell');
+        swingCell.position.set(anchorX, highY + 1.1, 0);
+        worldGroup.add(swingCell);
+        collectibles.push({
+          mesh: swingCell,
+          kind: segIndex % 2 === 0 ? 'surge' : 'cell',
+          baseY: highY + 1.1,
+          taken: false
+        });
+
+        cursorX += gapW;
+
+        // Lower Transit Deck Slab
+        const lowCx = cursorX + segW * 0.5;
+        const lowPlat = registerPlatform(lowCx, lowY, segW, 'street');
+
+        // Mid-elevation Vault Connector Ledge (lets Bastion climb from lower deck to high express!)
+        const ledgeW = 5.4;
+        const ledgeCx = cursorX + segW * 0.30;
+        registerPlatform(ledgeCx, lowY + 2.5, ledgeW, 'ledge');
+
+        // High Skyline Express Rooftop (Strictly clamped inside segment bounds)
+        const highW = segW * 0.72;
+        const highCx = cursorX + segW * 0.56;
+        const highPlat = registerPlatform(highCx, highY, highW, 'roof');
+
+        // Grounded Armored Barricade on Lower Deck — strictly clamped inside [plat.x1 + 2.8, plat.x2 - 2.8]!
+        const barX = THREE.MathUtils.clamp(
+          cursorX + segW * 0.64,
+          lowPlat.x1 + 2.8,
+          lowPlat.x2 - 2.8
+        );
+        const barMesh = buildBarricade();
+        barMesh.position.set(barX, lowPlat.y, 0);
+        worldGroup.add(barMesh);
+        barricades.push({
+          mesh: barMesh,
+          x: barX,
+          y: lowPlat.y,
+          halfW: 0.78,
+          height: 2.05
+        });
+
+        // Cracked Slow-Patch on alternating segments (clamped safely on lower deck before barricade)
+        if (segIndex % 2 === 0) {
+          const patchW = 4.2;
+          const patchX = THREE.MathUtils.clamp(
+            cursorX + segW * 0.24,
+            lowPlat.x1 + patchW * 0.5 + 0.8,
+            barX - 3.2
+          );
+          const patchMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(patchW, 0.08, 3.0),
+            new THREE.MeshToonMaterial({ map: crackedTexDark, gradientMap: toonRamp })
+          );
+          patchMesh.position.set(patchX, lowPlat.y + 0.04, 0);
+          worldGroup.add(patchMesh);
+          slowPatches.push({ x1: patchX - patchW * 0.5, x2: patchX + patchW * 0.5, y: lowPlat.y });
+        }
+
+        // Grounded Tutorial Signs in Sector 1 (Strictly clamped on solid platforms with 2 steel posts!)
+        if (sectorIdx === 0 && segIndex === 1) {
+          const sVault = buildGroundedSign('BASTION [Q]', 'STAFF VAULT [SPACE]', '#1E56D9');
+          const sxPos = THREE.MathUtils.clamp(barX - 3.6, lowPlat.x1 + 1.6, lowPlat.x2 - 1.6);
+          sVault.position.set(sxPos, lowPlat.y, 0);
+          worldGroup.add(sVault);
+          groundedSigns.push(sVault);
+        } else if (sectorIdx === 0 && segIndex === 2) {
+          const sTether = buildGroundedSign('KESTREL [Q]', 'HOLD [LMB / F] SWING', '#E03A2E');
+          const sxPos = THREE.MathUtils.clamp(highPlat.x2 - 2.4, highPlat.x1 + 1.6, highPlat.x2 - 1.6);
+          sTether.position.set(sxPos, highPlat.y, 0);
+          worldGroup.add(sTether);
+          groundedSigns.push(sTether);
+        } else if (sectorIdx === 0 && segIndex === 3) {
+          const sSurge = buildGroundedSign('SPEED SURGE', 'PRESS [E] TO BOOST', '#F2A900');
+          const sxPos = THREE.MathUtils.clamp(highPlat.cx, highPlat.x1 + 1.6, highPlat.x2 - 1.6);
+          sSurge.position.set(sxPos, highPlat.y, 0);
+          worldGroup.add(sSurge);
+          groundedSigns.push(sSurge);
+        }
+
+        // High Express Collectibles
+        const roofCell = buildCollectible('cell');
+        roofCell.position.set(highPlat.cx - highW * 0.2, highPlat.y + 1.15, 0);
+        worldGroup.add(roofCell);
+        collectibles.push({
+          mesh: roofCell,
+          kind: 'cell',
+          baseY: highPlat.y + 1.15,
+          taken: false
+        });
+
+        cursorX += segW;
+      }
+
+      // Final Gap Tether Anchor + Extraction Spire Deck
+      const finalGap = 7.5;
+      const finalAnchorY = 8.4;
+      const finalCrane = buildCraneAnchor(finalAnchorY, 2.5);
+      finalCrane.position.set(cursorX + finalGap * 0.5, finalAnchorY, 0);
+      worldGroup.add(finalCrane);
+      craneAnchors.push({
+        mesh: finalCrane,
+        ring: finalCrane.userData.targetRing,
+        pos: new THREE.Vector3(cursorX + finalGap * 0.5, finalAnchorY, 0)
+      });
+
+      cursorX += finalGap;
+      const endW = Math.max(28, totalLen - cursorX + 10);
+      const endCx = cursorX + endW * 0.5;
+      const finishPlat = registerPlatform(endCx, 2.6, endW, 'finish', { leftHazard: true, rightHazard: false });
+      finishX = THREE.MathUtils.clamp(totalLen - 8, finishPlat.x1 + 8, finishPlat.x2 - 5);
+
+      extractionSpire = buildExtractionSpire();
+      extractionSpire.position.set(finishX, finishPlat.y, 0);
+      worldGroup.add(extractionSpire);
+
+      // 4. Patrol Drones with Attached Gimbal Searchlight Cones
+      for (let i = 0; i < sector.drones; i++) {
+        const frac = (i + 0.6) / (sector.drones + 0.4);
+        const dCx = 42 + frac * (finishX - 64);
+        const highLane = i % 2 === 0;
+        const dY = highLane ? 10.2 : 5.4;
+        const droneMesh = buildPatrolDrone();
+        droneMesh.position.set(dCx, dY, 0);
+        worldGroup.add(droneMesh);
+        patrolDrones.push({
+          mesh: droneMesh,
+          cx: dCx,
+          baseY: dY,
+          range: 5.5 + rng() * 3.5,
+          speed: 2.1 + rng() * 1.2,
+          phase: rng() * Math.PI * 2
+        });
+      }
+    }
+
+    /* =========================================================================
+       9. GAME STATE, PHYSICS, GRAPPLE HAND TRACKING & HUD SAFE-ZONE CULLING
+       ========================================================================= */
+    const state = {
+      mode: 'MENU', // 'MENU' | 'INTRO' | 'PLAYING' | 'PAUSED' | 'WIN' | 'FAIL'
+      closeup: false,
+      sectorIndex: Math.min(loadStore('sr_sector', 0), SECTORS.length - 1),
+      unlockedSector: Math.min(loadStore('sr_unlocked', 0), SECTORS.length - 1),
+      bestTimes: loadStore('sr_best', {}),
+      time: 0,
+      introTimer: 0,
+      introDuration: 3.8,
+
+      // Runner Physics & Dual-Character State
+      runner: 0, // 0 = Kestrel (Tether), 1 = Bastion (Staff)
+      pos: new THREE.Vector3(5.5, 2.0, 0),
+      vel: new THREE.Vector3(0, 0, 0),
+      facing: 1,
+      grounded: true,
+      coyote: 0,
+      jumpBuffer: 0,
+      doubleJumpUsed: false,
+      lastSafePos: new THREE.Vector3(5.5, 2.0, 0),
+
+      // Relay Charge & Flow Timers
+      charge: 95,
+      chargeMax: 95,
+      runTime: 0,
+      surges: 0,
+      surgeTimer: 0,
+      flowPauseTimer: 0,
+      stallTimer: 0,
+      slowTimer: 0,
+      vaultAnimTimer: 0,
+      vaultMomentumTimer: 0,
+      vaultPoleTimer: 0,
+      vaultPoleDir: 1,
+      swapFXTimer: 0,
+      toastTimer: 0,
+      shakeTimer: 0,
+      streakSpawnAcc: 0,
+
+      // Pendulum Tether Grapple State
+      grapple: {
+        active: false,
+        anchorPos: new THREE.Vector3(),
+        anchorRef: null,
+        length: 5,
+        angle: 0,
+        angVel: 0
+      },
+      candidateAnchor: null,
+      pointerNDC: new THREE.Vector2(0.35, 0.25),
+      pointerActive: false,
+      aimWorld: new THREE.Vector3(12, 7, 0),
+
+      // Smooth Camera Rig
+      camPos: new THREE.Vector3(4.55, 3.35, 5.5),
+      camLook: new THREE.Vector3(4.95, 3.05, 0)
+    };
+
+    const keys = {};
+    const raycaster = new THREE.Raycaster();
+    const projVec = new THREE.Vector3();
+    const handWorldVec = new THREE.Vector3();
+
+    // DOM References
+    const titleScreenEl = document.getElementById('title-screen');
+    const introOverlayEl = document.getElementById('intro-overlay');
+    const hudScreenEl = document.getElementById('hud-screen');
+    const hudTopLeftEl = document.getElementById('hud-top-left');
+    const hudTopRightEl = document.getElementById('hud-top-right');
+    const closeupBannerEl = document.getElementById('closeup-banner');
+    const touchControlsEl = document.getElementById('touch-controls');
+
+    const unlockBadgeEl = document.getElementById('unlock-badge');
+    const selectedSectorLabelEl = document.getElementById('selected-sector-label');
+    const selectedSectorBestEl = document.getElementById('selected-sector-best');
+
+    const hudChargeTextEl = document.getElementById('hud-charge-text');
+    const hudChargeFillEl = document.getElementById('hud-charge-fill');
+    const hudRunnerPillEl = document.getElementById('hud-runner-pill');
+    const pip0El = document.getElementById('pip-0');
+    const pip1El = document.getElementById('pip-1');
+    const hudRunTimeEl = document.getElementById('hud-run-time');
+    const hudBestTimeEl = document.getElementById('hud-best-time');
+    const hudSectorTagEl = document.getElementById('hud-sector-tag');
+    const hudSpireDistEl = document.getElementById('hud-spire-dist');
+    const hudRouteFillEl = document.getElementById('hud-route-fill');
+    const hudToastEl = document.getElementById('hud-toast');
+
+    const btnToggleCamera = document.getElementById('btn-toggle-camera');
+    const btnToggleAudio = document.getElementById('btn-toggle-audio');
+    const touchGrappleBtn = document.getElementById('touch-grapple');
+
+    function triggerVaultPoleFX(plantX, plantY, dir) {
+      state.vaultPoleTimer = 0.28;
+      state.vaultPoleDir = dir;
+      vaultPoleFX.position.set(plantX, plantY, 0.06);
+      vaultPoleFX.userData.polePivot.rotation.set(0, 0, 0.48 * dir);
+      vaultPoleFX.userData.slabRing.scale.setScalar(0.5);
+      vaultPoleFX.userData.slabRingMat.opacity = 0.95;
+      vaultPoleFX.visible = true;
+    }
+
+    function showToast(msg, duration = 1.4) {
+      hudToastEl.textContent = msg;
+      hudToastEl.classList.remove('hidden');
+      state.toastTimer = duration;
+    }
+
+    function findPlatformBelow(x, maxTopY) {
+      let best = null;
+      let bestY = -Infinity;
+      for (const p of platforms) {
+        if (p.kind === 'fragile' && p.state === 'gone') continue;
+        if (x >= p.x1 && x <= p.x2 && p.y <= maxTopY + 0.24 && p.y > bestY) {
+          bestY = p.y;
+          best = p;
+        }
+      }
+      return best;
+    }
+
+    function syncVisibilityForState() {
+      const inMenu = state.mode === 'MENU';
+      const inIntro = state.mode === 'INTRO';
+      const inPlay = state.mode === 'PLAYING';
+      const inPause = state.mode === 'PAUSED';
+
+      titleScreenEl.classList.toggle('hidden', !inMenu || state.closeup);
+      introOverlayEl.classList.toggle('hidden', !inIntro || state.closeup);
+      hudScreenEl.classList.toggle('hidden', !(inPlay || inPause) || state.closeup);
+      closeupBannerEl.classList.toggle('hidden', !state.closeup);
+      touchControlsEl.classList.toggle('active', inPlay && !state.closeup);
+
+      document.getElementById('modal-pause').classList.toggle('hidden', !inPause || state.closeup);
+      document.getElementById('modal-win').classList.toggle('hidden', state.mode !== 'WIN');
+      document.getElementById('modal-fail').classList.toggle('hidden', state.mode !== 'FAIL');
+
+      btnToggleCamera.textContent = state.closeup ? 'Camera: Closeup [C]' : 'Camera: Play [C]';
+      btnToggleAudio.textContent = `Audio: ${audio.enabled ? 'ON' : 'OFF'} [M]`;
+
+      // Show both runners side-by-side on MENU / INTRO; show active runner during RUN
+      if (inMenu || inIntro) {
+        kestrelHero.visible = true;
+        bastionHero.visible = true;
+      } else {
+        kestrelHero.visible = state.runner === 0;
+        bastionHero.visible = state.runner === 1;
+      }
+
+      // Immediately hide all world signs, target rings, and reticles outside active PLAYING
+      if (!inPlay || state.closeup) {
+        aimReticle.visible = false;
+        if (!inPlay) grappleCord.visible = false;
+        for (const s of groundedSigns) s.visible = false;
+        for (const a of craneAnchors) a.ring.visible = false;
+      }
+    }
+
+    function refreshMenuLabels() {
+      const sec = SECTORS[state.sectorIndex];
+      const best = state.bestTimes[sec.id];
+      unlockBadgeEl.textContent = `UNLOCKED ${state.unlockedSector + 1} / ${SECTORS.length}`;
+      selectedSectorLabelEl.textContent = `SECTOR ${sec.id + 1} — ${sec.name.trim().toUpperCase()}`;
+      selectedSectorBestEl.textContent = `BEST: ${formatTime(best)}`;
+    }
+
+    function stageMenuDiorama() {
+      state.mode = 'MENU';
+      state.grapple.active = false;
+      state.vaultPoleTimer = 0;
+      grappleCord.visible = false;
+      vaultPoleFX.visible = false;
+      buildSector(state.sectorIndex);
+
+      // Place hero duo well back on the flat start rooftop slab (y = 2.0, z = 0.0)
+      heroAnchor.position.set(0, 0, 0);
+      heroAnchor.rotation.set(0, 0, 0);
+      heroAnchor.scale.set(1, 1, 1);
+
+      kestrelHero.position.set(5.45, 2.0, 0.05);
+      kestrelHero.rotation.set(0, -0.22, 0);
+
+      bastionHero.position.set(6.60, 2.0, -0.05);
+      bastionHero.rotation.set(0, -0.32, 0);
+
+      audio.setMode('menu');
+      refreshMenuLabels();
+      syncVisibilityForState();
+    }
+
+    function beginIntroOrRun() {
+      const sec = SECTORS[state.sectorIndex];
+      buildSector(state.sectorIndex);
+
+      state.runner = 0;
+      state.pos.set(5.5, 2.0, 0);
+      state.vel.set(0, 0, 0);
+      state.facing = 1;
+      state.grounded = true;
+      state.coyote = 0;
+      state.jumpBuffer = 0;
+      state.doubleJumpUsed = false;
+      state.lastSafePos.set(5.5, 2.0, 0);
+
+      state.chargeMax = sec.budget;
+      state.charge = sec.budget;
+      state.runTime = 0;
+      state.surges = 0;
+      state.surgeTimer = 0;
+      state.flowPauseTimer = 0;
+      state.stallTimer = 0;
+      state.slowTimer = 0;
+      state.vaultAnimTimer = 0;
+      state.vaultMomentumTimer = 0;
+      state.vaultPoleTimer = 0;
+      state.swapFXTimer = 0;
+      state.toastTimer = 0;
+      state.grapple.active = false;
+      state.closeup = false;
+      vaultPoleFX.visible = false;
+
+      document.getElementById('intro-sector-tag').textContent = `SECTOR ${sec.id + 1} / ${SECTORS.length}`;
+      document.getElementById('intro-sector-title').textContent = sec.name.trim().toUpperCase();
+      document.getElementById('intro-sector-desc').textContent = sec.blurb;
+
+      // Stage duo at start line during 3.8s camera sweep
+      heroAnchor.position.set(0, 0, 0);
+      heroAnchor.rotation.set(0, 0, 0);
+      kestrelHero.position.set(5.5, 2.0, 0);
+      kestrelHero.rotation.set(0, Math.PI * 0.5, 0);
+      bastionHero.position.set(4.5, 2.0, -0.35);
+      bastionHero.rotation.set(0, Math.PI * 0.5, 0);
+
+      state.mode = 'INTRO';
+      state.introTimer = 0;
+      audio.setMode('play');
+      syncVisibilityForState();
+      updateHUD();
+    }
+
+    function startActiveGameplay() {
+      state.mode = 'PLAYING';
+      kestrelHero.position.set(0, 0, 0);
+      kestrelHero.rotation.set(0, 0, 0);
+      bastionHero.position.set(0, 0, 0);
+      bastionHero.rotation.set(0, 0, 0);
+      heroAnchor.position.copy(state.pos);
+      heroAnchor.rotation.set(0, Math.PI * 0.5, 0);
+
+      state.camPos.set(state.pos.x + 2.5, state.pos.y + 3.2, 14.5);
+      state.camLook.set(state.pos.x + 3.0, state.pos.y + 1.8, 0);
+      syncVisibilityForState();
+      updateHUD();
+    }
+
+    /* =========================================================================
+       10. CORE TRAVERSAL VERBS (Tether-Grapple, Bo-Staff Vault, Hot-Swap, Surge)
+       ========================================================================= */
+    function findBestGrappleAnchor() {
+      const originX = state.pos.x;
+      const originY = state.pos.y + 1.35;
+      let best = null;
+      let bestScore = Infinity;
+
+      for (const a of craneAnchors) {
+        const dx = a.pos.x - originX;
+        const dy = a.pos.y - originY;
+        const dist = Math.hypot(dx, dy);
+        if (dist > TUNING.grappleRange || dist < 1.8 || a.pos.y < state.pos.y + 1.2) continue;
+
+        // Prioritize forward anchors or cursor-aimed anchor
+        const aimDist = state.pointerActive
+          ? Math.hypot(a.pos.x - state.aimWorld.x, a.pos.y - state.aimWorld.y)
+          : (dx >= -1.5 ? dist * 0.65 : dist * 1.6);
+
+        if (aimDist < bestScore) {
+          bestScore = aimDist;
+          best = a;
+        }
+      }
+      return best;
+    }
+
+    function engageGrapple() {
+      if (state.mode !== 'PLAYING' || state.closeup || state.runner !== 0) return;
+      if (state.grapple.active) {
+        releaseGrapple();
+        return;
+      }
+      const target = findBestGrappleAnchor();
+      if (!target) return;
+
+      const handY = state.pos.y + 1.45;
+      const dx = state.pos.x - target.pos.x;
+      const dy = handY - target.pos.y;
+      const len = Math.max(2.4, Math.min(TUNING.grappleRange, Math.hypot(dx, dy)));
+      const angle = Math.atan2(dx, -dy);
+      const tx = Math.cos(angle);
+      const ty = Math.sin(angle);
+
+      state.grapple.active = true;
+      state.grapple.anchorPos.copy(target.pos);
+      state.grapple.anchorRef = target;
+      state.grapple.length = len;
+      state.grapple.angle = angle;
+      state.grapple.angVel = (state.vel.x * tx + state.vel.y * ty) / len;
+      state.grounded = false;
+      state.doubleJumpUsed = false;
+
+      audio.sfx('grapple');
+    }
+
+    function releaseGrapple() {
+      if (!state.grapple.active) return;
+      const g = state.grapple;
+      const tx = Math.cos(g.angle);
+      const ty = Math.sin(g.angle);
+      let vx = tx * g.angVel * g.length;
+      let vy = ty * g.angVel * g.length;
+      const spd = Math.hypot(vx, vy);
+
+      if (spd > 1.0) {
+        vx += (vx / spd) * TUNING.grappleBoost;
+        vy += Math.max(1.4, (vy / spd) * TUNING.grappleBoost * 0.65);
+      } else {
+        vx += state.facing * TUNING.grappleBoost;
+        vy += 2.5;
+      }
+
+      state.vel.set(vx, vy, 0);
+      g.active = false;
+      g.anchorRef = null;
+      grappleCord.visible = false;
+
+      state.flowPauseTimer = Math.max(state.flowPauseTimer, TUNING.cleanFlowPause);
+      showToast('TETHER RELEASE — CHARGE PAUSED', 1.1);
+      spawnBurst(state.pos.clone().add(new THREE.Vector3(0, 1.4, 0)), PALETTE.amber, 6, 4.0);
+      audio.sfx('release');
+    }
+
+    function performJumpOrVault() {
+      if (state.mode !== 'PLAYING' || state.closeup) return;
+
+      if (state.grapple.active) {
+        state.jumpBuffer = 0;
+        releaseGrapple();
+        return;
+      }
+
+      const moveDir = (keys['KeyA'] || keys['ArrowLeft'])
+        ? -1
+        : ((keys['KeyD'] || keys['ArrowRight']) ? 1 : state.facing);
+
+      if (state.runner === 1) {
+        // BASTION: Plant extended Kinetic Bo-Staff to catapult UP and FORWARD into the air
+        if (state.grounded || state.coyote > 0) {
+          state.facing = moveDir;
+          const surgeBoost = state.surgeTimer > 0 ? 1.25 : 1.0;
+          const launchVx = Math.max(Math.abs(state.vel.x), TUNING.vaultVelX) * surgeBoost;
+          const deckY = state.pos.y;
+
+          state.vel.x = launchVx * state.facing;
+          state.vel.y = TUNING.vaultVelY;
+          state.pos.y += 0.10; // Immediate clean liftoff from slab
+          state.grounded = false;
+          state.coyote = 0;
+          state.jumpBuffer = 0;
+          state.doubleJumpUsed = false;
+          state.vaultAnimTimer = 0.62;
+          state.vaultMomentumTimer = TUNING.vaultCarryTime;
+          state.flowPauseTimer = Math.max(state.flowPauseTimer, TUNING.cleanFlowPause);
+
+          triggerVaultPoleFX(state.pos.x + state.facing * 0.42, deckY, state.facing);
+          showToast('KINETIC POLE-VAULT — CHARGE PAUSED', 1.1);
+          spawnBurst(
+            new THREE.Vector3(state.pos.x + state.facing * 0.40, deckY + 0.15, 0),
+            PALETTE.cobaltLight,
+            10,
+            5.4
+          );
+          audio.sfx('vault');
+        } else if (!state.doubleJumpUsed) {
+          // Secondary Midair Kinetic Staff Boost (Up + Forward)
+          state.facing = moveDir;
+          state.doubleJumpUsed = true;
+          state.jumpBuffer = 0;
+          const surgeBoost = state.surgeTimer > 0 ? 1.20 : 1.0;
+          const airVx = Math.max(Math.abs(state.vel.x), TUNING.doubleJumpVelX) * surgeBoost;
+
+          state.vel.x = airVx * state.facing;
+          state.vel.y = TUNING.doubleJumpVel;
+          state.vaultAnimTimer = 0.46;
+          state.vaultMomentumTimer = 0.48;
+          state.swapFXTimer = 0.18;
+          swapRingFX.visible = true;
+          swapRingFX.position.set(state.pos.x, state.pos.y + 0.35, 0);
+
+          spawnBurst(state.pos.clone().add(new THREE.Vector3(0, 0.25, 0)), PALETTE.cobaltLight, 8, 4.4);
+          audio.sfx('vault');
+        }
+      } else {
+        // KESTREL: Responsive Rooftop Jump
+        if (state.grounded || state.coyote > 0) {
+          state.vel.y = TUNING.jumpVel;
+          state.grounded = false;
+          state.coyote = 0;
+          state.jumpBuffer = 0;
+          spawnBurst(state.pos.clone().add(new THREE.Vector3(0, 0.15, 0)), PALETTE.paper, 5, 3.2);
+          audio.sfx('jump');
+        }
+      }
+    }
+
+    function hotSwapRunner() {
+      if (state.mode !== 'PLAYING' || state.closeup) return;
+      if (state.grapple.active) {
+        releaseGrapple();
+      }
+      state.runner = state.runner === 0 ? 1 : 0;
+      state.swapFXTimer = 0.22;
+      swapRingFX.visible = true;
+      swapRingFX.position.set(state.pos.x, state.pos.y + 1.05, 0);
+      syncVisibilityForState();
+      updateHUD();
+      audio.sfx('swap');
+    }
+
+    function activateSurge() {
+      if (state.mode !== 'PLAYING' || state.closeup) return;
+      if (state.surges <= 0) return;
+      state.surges--;
+      state.surgeTimer = TUNING.surgeDuration;
+      state.shakeTimer = 0.16;
+      showToast('SPEED SURGE ACTIVE!', 1.5);
+      spawnBurst(state.pos.clone().add(new THREE.Vector3(0, 1.0, 0)), PALETTE.amber, 10, 5.5);
+      updateHUD();
+      audio.sfx('surge');
+    }
+
+    function applyHazardPenalty(reason, cost) {
+      state.charge = Math.max(0, state.charge - cost);
+      state.shakeTimer = 0.26;
+      state.grapple.active = false;
+      state.grapple.anchorRef = null;
+      state.vaultMomentumTimer = 0;
+      state.vaultPoleTimer = 0;
+      grappleCord.visible = false;
+      vaultPoleFX.visible = false;
+      spawnBurst(state.pos.clone().add(new THREE.Vector3(0, 1.0, 0)), PALETTE.vermilion, 10, 5.5);
+      audio.sfx('hit');
+
+      if (state.charge <= 0) {
+        triggerFail(reason);
+        return;
+      }
+
+      // Respawn cleanly on last solid rooftop slab
+      state.pos.copy(state.lastSafePos).add(new THREE.Vector3(0, 0.08, 0));
+      state.vel.set(0, 0, 0);
+      state.grounded = true;
+      state.doubleJumpUsed = false;
+      showToast(`${reason.toUpperCase()} (-${cost}s)`, 1.4);
+      updateHUD();
+    }
+
+    function triggerWin() {
+      state.mode = 'WIN';
+      state.grapple.active = false;
+      grappleCord.visible = false;
+      audio.setMode('menu');
+      audio.sfx('win');
+
+      const secId = state.sectorIndex;
+      const prevBest = state.bestTimes[secId];
+      if (prevBest === undefined || state.runTime < prevBest) {
+        state.bestTimes[secId] = state.runTime;
+        saveStore('sr_best', state.bestTimes);
+      }
+      if (secId >= state.unlockedSector && secId < SECTORS.length - 1) {
+        state.unlockedSector = secId + 1;
+        saveStore('sr_unlocked', state.unlockedSector);
+      }
+
+      document.getElementById('win-clear-time').textContent = formatTime(state.runTime);
+      document.getElementById('win-best-time').textContent = formatTime(state.bestTimes[secId]);
+      document.getElementById('win-sector-num').textContent = `${secId + 1} / ${SECTORS.length}`;
+      document.getElementById('btn-win-next').style.display = secId < SECTORS.length - 1 ? 'inline-flex' : 'none';
+
+      syncVisibilityForState();
+    }
+
+    function triggerFail(reasonText) {
+      state.mode = 'FAIL';
+      state.grapple.active = false;
+      grappleCord.visible = false;
+      audio.setMode('menu');
+      audio.sfx('fail');
+
+      const pct = Math.round(THREE.MathUtils.clamp((state.pos.x / finishX) * 100, 0, 99));
+      document.getElementById('fail-reason-text').textContent = reasonText;
+      document.getElementById('fail-progress').textContent = `${pct}%`;
+      document.getElementById('fail-time').textContent = formatTime(state.runTime);
+      document.getElementById('fail-sector').textContent = `${state.sectorIndex + 1} / ${SECTORS.length}`;
+
+      syncVisibilityForState();
+    }
+
+    /* =========================================================================
+       11. SIMULATION STEP & HUD SCREEN-SPACE EXCLUSION CULLING
+       ========================================================================= */
+    function updateHUD() {
+      const pct = THREE.MathUtils.clamp((state.charge / state.chargeMax) * 100, 0, 100);
+      hudChargeTextEl.textContent = `${Math.ceil(state.charge)}s`;
+      hudChargeFillEl.style.width = `${pct}%`;
+      hudChargeFillEl.classList.toggle('warn', pct <= 45 && pct > 22);
+      hudChargeFillEl.classList.toggle('crit', pct <= 22);
+
+      if (state.runner === 0) {
+        hudRunnerPillEl.textContent = 'KESTREL [TETHER]';
+        hudRunnerPillEl.classList.remove('bastion');
+        if (touchGrappleBtn) {
+          touchGrappleBtn.textContent = 'TETH';
+          touchGrappleBtn.style.backgroundColor = '#E03A2E';
+        }
+      } else {
+        hudRunnerPillEl.textContent = 'BASTION [STAFF]';
+        hudRunnerPillEl.classList.add('bastion');
+        if (touchGrappleBtn) {
+          touchGrappleBtn.textContent = 'POLE';
+          touchGrappleBtn.style.backgroundColor = '#1E56D9';
+        }
+      }
+
+      pip0El.classList.toggle('filled', state.surges >= 1);
+      pip1El.classList.toggle('filled', state.surges >= 2);
+
+      hudRunTimeEl.textContent = formatTime(state.runTime);
+      const best = state.bestTimes[state.sectorIndex];
+      hudBestTimeEl.textContent = `BEST ${formatTime(best)}`;
+      hudSectorTagEl.textContent = `SECTOR ${state.sectorIndex + 1}`;
+
+      const distRem = Math.max(0, Math.round(finishX - state.pos.x));
+      hudSpireDistEl.textContent = `SPIRE ${distRem}m \u2192`;
+      const routePct = THREE.MathUtils.clamp(((state.pos.x - 5.5) / (finishX - 5.5)) * 100, 0, 100);
+      hudRouteFillEl.style.width = `${routePct}%`;
+    }
+
+    function stepGameplay(dt) {
+      const left = keys['KeyA'] || keys['ArrowLeft'];
+      const right = keys['KeyD'] || keys['ArrowRight'];
+
+      if (state.surgeTimer > 0) state.surgeTimer = Math.max(0, state.surgeTimer - dt);
+      if (state.flowPauseTimer > 0) state.flowPauseTimer = Math.max(0, state.flowPauseTimer - dt);
+      if (state.slowTimer > 0) state.slowTimer = Math.max(0, state.slowTimer - dt);
+      if (state.vaultAnimTimer > 0) state.vaultAnimTimer = Math.max(0, state.vaultAnimTimer - dt);
+      if (state.vaultMomentumTimer > 0) state.vaultMomentumTimer = Math.max(0, state.vaultMomentumTimer - dt);
+      if (state.toastTimer > 0) {
+        state.toastTimer -= dt;
+        if (state.toastTimer <= 0) hudToastEl.classList.add('hidden');
+      }
+
+      if (state.grapple.active) {
+        // Pendulum Swing Physics
+        const g = state.grapple;
+        const grav = TUNING.gravityUp;
+        const angAcc = (grav / g.length) * Math.sin(g.angle);
+        g.angVel += angAcc * dt;
+        if (right) g.angVel += 1.45 * dt;
+        if (left) g.angVel -= 1.45 * dt;
+        g.angVel *= (1 - 0.04 * dt);
+        g.angle = THREE.MathUtils.clamp(g.angle + g.angVel * dt, -1.42, 1.42);
+
+        const handOffset = 1.48;
+        state.pos.x = g.anchorPos.x + Math.sin(g.angle) * g.length;
+        state.pos.y = g.anchorPos.y - Math.cos(g.angle) * g.length - handOffset;
+        state.vel.set(
+          Math.cos(g.angle) * g.angVel * g.length,
+          Math.sin(g.angle) * g.angVel * g.length,
+          0
+        );
+        if (state.vel.x > 0.25) state.facing = 1;
+        else if (state.vel.x < -0.25) state.facing = -1;
+        state.grounded = false;
+      } else {
+        // Horizontal Run & Air Control
+        const surgeBoost = state.surgeTimer > 0 ? TUNING.surgeMul : 1.0;
+        const slowMul = state.slowTimer > 0 ? 0.52 : 1.0;
+        const maxSpd = TUNING.runSpeed * surgeBoost * slowMul;
+
+        if (right) state.facing = 1;
+        else if (left) state.facing = -1;
+
+        const opposingVault =
+          (state.vel.x > 0.5 && left && !right) ||
+          (state.vel.x < -0.5 && right && !left);
+        if (opposingVault) {
+          state.vaultMomentumTimer = 0;
+        }
+
+        if (!state.grounded && state.vaultMomentumTimer > 0) {
+          // Preserve forward pole-vault catapult carry through the air even if no move key is held
+          const minVaultSpd = TUNING.vaultVelX * (state.surgeTimer > 0 ? 1.25 : 0.94);
+          const dir = state.vel.x !== 0 ? Math.sign(state.vel.x) : state.facing;
+          if (Math.abs(state.vel.x) < minVaultSpd) {
+            state.vel.x = dir * minVaultSpd;
+          }
+        } else {
+          const wantVx = right ? maxSpd : (left ? -maxSpd : 0);
+          const acc = state.grounded ? TUNING.accelGround : TUNING.accelAir;
+
+          if (state.vel.x < wantVx) state.vel.x = Math.min(wantVx, state.vel.x + acc * dt);
+          else if (state.vel.x > wantVx) state.vel.x = Math.max(wantVx, state.vel.x - acc * dt);
+        }
+
+        // Asymmetric Gravity for snappy platforming
+        const grav = state.vel.y >= 0 ? TUNING.gravityUp : TUNING.gravityDown;
+        state.vel.y = Math.max(TUNING.maxFall, state.vel.y + grav * dt);
+
+        const prevY = state.pos.y;
+        state.pos.x = Math.max(1.2, state.pos.x + state.vel.x * dt);
+        state.pos.y += state.vel.y * dt;
+
+        // Armored Barricade Collision (Preserves forward vault velocity while rising so Bastion arcs cleanly over!)
+        for (const b of barricades) {
+          const overlapX = Math.abs(state.pos.x - b.x) < (b.halfW + 0.36);
+          const overlapY = state.pos.y < (b.y + b.height - 0.12) && (state.pos.y + 1.65) > b.y;
+          if (overlapX && overlapY) {
+            if (state.pos.x < b.x) state.pos.x = b.x - (b.halfW + 0.36);
+            else state.pos.x = b.x + (b.halfW + 0.36);
+            if (!(state.vaultMomentumTimer > 0 && state.vel.y > 2.0)) {
+              state.vel.x *= 0.25;
+            }
+          }
+        }
+
+        // Ground & Rooftop Landing Resolution
+        const plat = findPlatformBelow(state.pos.x, Math.max(prevY, state.pos.y));
+        const wasGrounded = state.grounded;
+        if (plat && state.pos.y <= plat.y + 0.06 && state.vel.y <= 0) {
+          state.pos.y = plat.y;
+          state.vel.y = 0;
+          state.grounded = true;
+          state.coyote = TUNING.coyoteTime;
+          state.doubleJumpUsed = false;
+          state.vaultMomentumTimer = 0;
+
+          if (!wasGrounded) {
+            spawnBurst(state.pos.clone().add(new THREE.Vector3(0, 0.1, 0)), PALETTE.paper, 4, 2.5);
+          }
+
+          if (plat.kind === 'fragile') {
+            if (plat.state === 'idle') {
+              plat.state = 'cracking';
+              plat.timer = 0;
+              plat.mesh.userData.slabMat.map = crackedTexDark;
+              plat.mesh.userData.slabMat.needsUpdate = true;
+            }
+          } else {
+            // Keep safe respawn margin away from slab edges
+            const safeX = THREE.MathUtils.clamp(state.pos.x, plat.x1 + 1.4, plat.x2 - 1.4);
+            state.lastSafePos.set(safeX, plat.y, 0);
+          }
+
+          for (const sp of slowPatches) {
+            if (state.pos.x >= sp.x1 && state.pos.x <= sp.x2 && Math.abs(state.pos.y - sp.y) < 0.25) {
+              state.slowTimer = 0.25;
+            }
+          }
+
+          if (state.jumpBuffer > 0) {
+            state.jumpBuffer = 0;
+            performJumpOrVault();
+          }
+        } else {
+          state.grounded = false;
+          if (state.coyote > 0) state.coyote = Math.max(0, state.coyote - dt);
+        }
+
+        if (state.jumpBuffer > 0) state.jumpBuffer = Math.max(0, state.jumpBuffer - dt);
+      }
+
+      // Speed Surge Motion Streaks
+      if (state.surgeTimer > 0 && Math.abs(state.vel.x) > 4) {
+        state.streakSpawnAcc += dt;
+        if (state.streakSpawnAcc >= 0.045) {
+          state.streakSpawnAcc = 0;
+          spawnSpeedStreak(state.pos, state.facing);
+        }
+      }
+
+      // Update Fragile Collapsing Tiles
+      for (const ft of fragileTiles) {
+        if (ft.state === 'cracking') {
+          ft.timer += dt;
+          ft.mesh.position.x = ((ft.x1 + ft.x2) * 0.5) + Math.sin(state.time * 48) * 0.05;
+          if (ft.timer >= 0.65) ft.state = 'falling';
+        } else if (ft.state === 'falling') {
+          ft.mesh.position.y -= 9.5 * dt;
+          ft.y = ft.mesh.position.y;
+          if (ft.mesh.position.y < ft.homeY - 8) {
+            ft.state = 'gone';
+            ft.timer = 2.6;
+            ft.mesh.visible = false;
+          }
+        } else if (ft.state === 'gone') {
+          ft.timer -= dt;
+          if (ft.timer <= 0) {
+            ft.state = 'idle';
+            ft.y = ft.homeY;
+            ft.mesh.position.set((ft.x1 + ft.x2) * 0.5, ft.homeY, 0);
+            ft.mesh.visible = true;
+            ft.mesh.userData.slabMat.map = crackedTexLight;
+            ft.mesh.userData.slabMat.needsUpdate = true;
+          }
+        }
+      }
+
+      // Collectibles Pickup Check
+      for (const item of collectibles) {
+        if (item.taken) continue;
+        item.mesh.rotation.y += 2.4 * dt;
+        item.mesh.position.y = item.baseY + Math.sin(state.time * 3.0 + item.baseY) * 0.14;
+        const d = Math.hypot(state.pos.x - item.mesh.position.x, (state.pos.y + 0.95) - item.mesh.position.y);
+        if (d < 1.15) {
+          item.taken = true;
+          item.mesh.visible = false;
+          if (item.kind === 'cell') {
+            state.charge = Math.min(state.chargeMax, state.charge + TUNING.cellGain);
+            showToast(`+${TUNING.cellGain}s RELAY CELL`, 1.1);
+            spawnBurst(item.mesh.position, PALETTE.amber, 7, 4.2);
+          } else {
+            state.surges = Math.min(TUNING.maxSurges, state.surges + 1);
+            showToast('SURGE CANISTER READY [E]', 1.2);
+            spawnBurst(item.mesh.position, PALETTE.cobaltLight, 7, 4.2);
+          }
+          audio.sfx('pickup');
+        }
+      }
+
+      // Patrol Drones & Searchlight Sweep Collision
+      for (const d of patrolDrones) {
+        const phaseArg = (state.time * d.speed) / d.range + d.phase;
+        const nx = d.cx + Math.sin(phaseArg) * d.range;
+        const ny = d.baseY + Math.sin(state.time * 2.4 + d.phase) * 0.22;
+        d.mesh.position.set(nx, ny, 0);
+        d.mesh.rotation.y = Math.cos(phaseArg) >= 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
+        d.mesh.userData.rotors.forEach((rot, idx) => {
+          rot.rotation.y = state.time * 28 * (idx % 2 === 0 ? 1 : -1);
+        });
+        const sweep = Math.sin(state.time * 1.8 + d.phase) * 0.26;
+        d.mesh.userData.gimbal.rotation.z = sweep;
+
+        // Hull or searchlight beam hit check
+        const hullDist = Math.hypot(state.pos.x - nx, (state.pos.y + 1.0) - ny);
+        const beamHit = Math.abs(state.pos.x - nx) < 0.72 && (ny - state.pos.y) > 0.6 && (ny - state.pos.y) < 3.4;
+        if (hullDist < 1.05 || beamHit) {
+          applyHazardPenalty('Spotted by Patrol Drone', TUNING.droneCost);
+          return;
+        }
+      }
+
+      // Relay Charge Drain & Anti-Stall Multiplier
+      state.runTime += dt;
+      if (state.flowPauseTimer <= 0) {
+        const speedMag = Math.hypot(state.vel.x, state.vel.y);
+        if (speedMag < TUNING.stallSpeed) state.stallTimer += dt;
+        else state.stallTimer = 0;
+
+        const drainMul = state.stallTimer >= TUNING.stallDelay ? TUNING.stallDrainMul : 1.0;
+        state.charge = Math.max(0, state.charge - dt * drainMul);
+        if (state.charge <= 0) {
+          triggerFail('Relay Charge depleted before reaching the Spire.');
+          return;
+        }
+      }
+
+      // Abyss Fall Check
+      if (state.pos.y < -5.5) {
+        applyHazardPenalty('Fell off the rooftop route', TUNING.fallCost);
+        return;
+      }
+
+      // Extraction Spire Goal Check
+      if (state.pos.x >= finishX - 1.1 && state.pos.y >= 1.5) {
+        triggerWin();
+        return;
+      }
+
+      state.candidateAnchor = findBestGrappleAnchor();
+      updateHUD();
+    }
+
+    // Screen-Space HUD Safe-Zone Culling (Prevents any world ring, sign, or drone cone from overlapping HUD panels!)
+    function overlapsHudSafeZone(worldVec, padPx = 52) {
+      projVec.copy(worldVec).project(camera);
+      if (projVec.z > 1.0) return false;
+      const sx = (projVec.x * 0.5 + 0.5) * window.innerWidth;
+      const sy = (-projVec.y * 0.5 + 0.5) * window.innerHeight;
+
+      const leftRect = hudTopLeftEl.getBoundingClientRect();
+      if (
+        leftRect.width > 0 &&
+        sx >= leftRect.left - padPx &&
+        sx <= leftRect.right + padPx &&
+        sy >= leftRect.top - padPx &&
+        sy <= leftRect.bottom + padPx
+      ) {
+        return true;
+      }
+
+      const rightRect = hudTopRightEl.getBoundingClientRect();
+      if (
+        rightRect.width > 0 &&
+        sx >= rightRect.left - padPx &&
+        sx <= rightRect.right + padPx &&
+        sy >= rightRect.top - padPx &&
+        sy <= rightRect.bottom + padPx
+      ) {
+        return true;
+      }
+
+      return false;
+    }
+
+    function updateWorldCuesAndShadows() {
+      const inPlay = state.mode === 'PLAYING' && !state.closeup;
+      const inMenuOrIntro = state.mode === 'MENU' || state.mode === 'INTRO';
+
+      // 1. World Signs, Grapple Target Rings & Drone Cones HUD Safe-Zone Culling
+      for (const s of groundedSigns) {
+        s.visible = inPlay && !overlapsHudSafeZone(s.position, 44);
+      }
+
+      for (const a of craneAnchors) {
+        if (!inPlay || state.runner !== 0) {
+          a.ring.visible = false;
+          continue;
+        }
+        // Hide latched anchor's outer ring while swinging, or if overlapping top-left/top-right HUD!
+        if (state.grapple.active && state.grapple.anchorRef === a) {
+          a.ring.visible = false;
+        } else if (overlapsHudSafeZone(a.pos, 56)) {
+          a.ring.visible = false;
+        } else {
+          a.ring.visible = true;
+          const isBest = state.candidateAnchor === a;
+          const pulse = isBest ? 1.12 + Math.sin(state.time * 8) * 0.10 : 0.85;
+          a.ring.scale.setScalar(pulse);
+          a.ring.material.color.setHex(isBest ? PALETTE.amber : PALETTE.paper);
+        }
+      }
+
+      for (const d of patrolDrones) {
+        if (inPlay && overlapsHudSafeZone(d.mesh.position, 70)) {
+          d.mesh.userData.cone.visible = false;
+        } else {
+          d.mesh.userData.cone.visible = true;
+        }
+      }
+
+      // Aim reticle (only for Kestrel during active play when cursor active & clear of HUD)
+      if (inPlay && state.runner === 0 && !state.grapple.active && state.pointerActive) {
+        raycaster.setFromCamera(state.pointerNDC, camera);
+        if (Math.abs(raycaster.ray.direction.z) > 0.001) {
+          const tHit = -raycaster.ray.origin.z / raycaster.ray.direction.z;
+          if (tHit > 0) {
+            state.aimWorld.copy(raycaster.ray.origin).addScaledVector(raycaster.ray.direction, tHit);
+            state.aimWorld.z = 0;
+          }
+        }
+        const targetPos = state.candidateAnchor ? state.candidateAnchor.pos : state.aimWorld;
+        aimReticle.position.set(targetPos.x, targetPos.y, 0.45);
+        aimReticle.visible = !overlapsHudSafeZone(aimReticle.position, 52);
+        aimReticle.userData.outer.material.color.setHex(state.candidateAnchor ? PALETTE.emerald : PALETTE.amber);
+      } else {
+        aimReticle.visible = false;
+      }
+
+      // 2. Ground-Projected Flat Contact Shadows (NEVER floating midair over gaps!)
+      if (inMenuOrIntro) {
+        shadowPrimary.visible = true;
+        shadowPrimary.position.set(kestrelHero.position.x, kestrelHero.position.y + 0.015, kestrelHero.position.z);
+        shadowPrimary.scale.setScalar(1.0);
+        shadowPrimary.userData.outerMat.opacity = 0.22;
+        shadowPrimary.userData.innerMat.opacity = 0.36;
+
+        shadowSecondary.visible = true;
+        shadowSecondary.position.set(bastionHero.position.x, bastionHero.position.y + 0.015, bastionHero.position.z);
+        shadowSecondary.scale.setScalar(1.0);
+        shadowSecondary.userData.outerMat.opacity = 0.22;
+        shadowSecondary.userData.innerMat.opacity = 0.36;
+      } else {
+        shadowSecondary.visible = false;
+        if (state.grapple.active) {
+          shadowPrimary.visible = false;
+        } else {
+          const plat = findPlatformBelow(state.pos.x, state.pos.y);
+          const heightAbove = plat ? (state.pos.y - plat.y) : Infinity;
+          if (!plat || heightAbove > 3.0 || heightAbove < -0.2) {
+            shadowPrimary.visible = false;
+          } else {
+            const factor = 1.0 - heightAbove / 3.0;
+            shadowPrimary.visible = true;
+            shadowPrimary.position.set(state.pos.x, plat.y + 0.015, 0);
+            shadowPrimary.scale.setScalar(0.55 + 0.45 * factor);
+            shadowPrimary.userData.outerMat.opacity = 0.22 * factor;
+            shadowPrimary.userData.innerMat.opacity = 0.36 * factor;
+          }
+        }
+      }
+    }
+
+    /* =========================================================================
+       12. MAIN RENDER LOOP (Post-Pose Grapple Hand Attachment & Camera Modes)
+       ========================================================================= */
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const rawDt = Math.min(clock.getDelta(), 0.05);
+      const activeSim = state.mode === 'PLAYING' && !state.closeup;
+      const dt = state.mode === 'PAUSED' ? 0 : rawDt;
+      state.time += dt;
+
+      // Ambient World Motion (Clouds, Spire Rings, Barricade Beacons)
+      for (const c of clouds) {
+        c.position.x += 0.65 * dt;
+        if (c.position.x > SECTORS[state.sectorIndex].length + 45) c.position.x = -35;
+      }
+      if (extractionSpire) {
+        extractionSpire.userData.core.rotation.y += 1.5 * dt;
+        extractionSpire.userData.ringA.rotation.y -= 1.2 * dt;
+        extractionSpire.userData.ringB.rotation.z += 1.4 * dt;
+      }
+      for (const b of barricades) {
+        const on = Math.sin(state.time * 7 + b.x) > 0;
+        b.mesh.userData.beacon.material.color.setHex(on ? PALETTE.vermilion : PALETTE.amber);
+      }
+
+      // Physics & Mode Updates
+      if (activeSim) {
+        let acc = rawDt;
+        const fixed = 1 / 60;
+        while (acc > 0) {
+          const step = Math.min(fixed, acc);
+          stepGameplay(step);
+          acc -= step;
+          if (state.mode !== 'PLAYING') break;
+        }
+      }
+
+      // Pose Heroes & Compute Exact Raised-Hand Grapple Cord Attachment AFTER Matrix Update!
+      if (state.mode === 'MENU' || state.mode === 'INTRO') {
+        poseHero(kestrelHero, state.time, 'menu', { closeup: state.closeup });
+        poseHero(bastionHero, state.time, 'menu', { closeup: state.closeup });
+      } else {
+        heroAnchor.position.copy(state.pos);
+        // Side-scroller facing (+X => rotation.y = +PI/2, -X => -PI/2); 30-deg 3/4 turn during closeup!
+        if (state.closeup) {
+          heroAnchor.rotation.y = state.facing >= 0 ? 0.52 : -0.52;
+        } else {
+          heroAnchor.rotation.y = state.facing >= 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
+        }
+
+        const activeHero = state.runner === 0 ? kestrelHero : bastionHero;
+        let poseName = 'idle';
+        const poseExtra = {
+          closeup: state.closeup,
+          hideStaffForPlant: state.runner === 1 && state.vaultPoleTimer > 0.10
+        };
+
+        if (state.closeup) {
+          poseName = 'idle';
+        } else if (state.grapple.active && state.runner === 0) {
+          poseName = 'grapple';
+          // Aim right arm directly along vector from shoulder to grapple anchor!
+          const dx = (state.grapple.anchorPos.x - state.pos.x) * state.facing;
+          const dy = state.grapple.anchorPos.y - (state.pos.y + 1.35);
+          const forwardElev = Math.atan2(dx, Math.max(0.2, dy));
+          poseExtra.grapplePitch = -Math.PI + forwardElev;
+        } else if (state.vaultAnimTimer > 0 && state.runner === 1) {
+          poseName = 'vault';
+        } else if (!state.grounded) {
+          poseName = 'jump';
+        } else if (Math.abs(state.vel.x) > 0.45) {
+          poseName = 'run';
+        }
+
+        poseHero(activeHero, state.time, poseName, poseExtra);
+      }
+
+      // CRITICAL: Update world matrices BEFORE reading Kestrel's raised hand / yo-yo position for the tether cord!
+      heroAnchor.updateMatrixWorld(true);
+
+      if (state.grapple.active && (state.mode === 'PLAYING' || state.mode === 'PAUSED') && !state.closeup) {
+        const yoyoNode = kestrelHero.userData.rig.yoyo || kestrelHero.userData.rig.handR;
+        yoyoNode.getWorldPosition(handWorldVec);
+
+        const endVec = state.grapple.anchorPos;
+        const midX = (handWorldVec.x + endVec.x) * 0.5;
+        const midY = (handWorldVec.y + endVec.y) * 0.5;
+        const midZ = (handWorldVec.z + endVec.z) * 0.5;
+        const dirVec = new THREE.Vector3().subVectors(endVec, handWorldVec);
+        const cordLen = Math.max(0.05, dirVec.length());
+
+        grappleCord.visible = true;
+        grappleCord.position.set(midX, midY, midZ);
+        grappleCord.scale.set(1, cordLen, 1);
+        grappleCord.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dirVec.normalize());
+      } else {
+        grappleCord.visible = false;
+      }
+
+      // Swap Ring Burst FX
+      if (state.swapFXTimer > 0) {
+        state.swapFXTimer -= rawDt;
+        const p = 1 - Math.max(0, state.swapFXTimer) / 0.22;
+        swapRingFX.position.set(state.pos.x, state.pos.y + 1.05, 0);
+        swapRingFX.scale.setScalar(0.6 + p * 1.4);
+        swapRingFX.children.forEach((c) => {
+          c.material.opacity = 1 - p;
+        });
+        if (state.swapFXTimer <= 0) swapRingFX.visible = false;
+      }
+
+      // Planted Bo-Staff Lever Catapult FX
+      if (state.vaultPoleTimer > 0) {
+        state.vaultPoleTimer -= rawDt;
+        const p = 1 - Math.max(0, state.vaultPoleTimer) / 0.28;
+        vaultPoleFX.userData.polePivot.rotation.z = THREE.MathUtils.lerp(0.48, -0.58, p) * state.vaultPoleDir;
+        vaultPoleFX.userData.slabRing.scale.setScalar(0.55 + p * 1.9);
+        vaultPoleFX.userData.slabRingMat.opacity = 0.95 * (1 - p);
+        if (state.vaultPoleTimer <= 0) {
+          vaultPoleFX.visible = false;
+        }
+      }
+
+      updateParticlesAndStreaks(dt);
+
+      // Camera Framing Controller
+      if (state.closeup) {
+        // 30-Degree 3/4 Portrait Closeup Inspector (Shows open anime eyes, smooth shoulders, 3D boots & grounded staff)
+        if (state.mode === 'MENU' || state.mode === 'INTRO') {
+          camera.position.set(5.65, 3.18, 2.75);
+          camera.lookAt(6.02, 2.98, 0.0);
+        } else {
+          camera.position.set(state.pos.x + state.facing * 0.55, state.pos.y + 1.25, 2.35);
+          camera.lookAt(state.pos.x, state.pos.y + 1.05, 0.0);
+        }
+      } else if (state.mode === 'MENU') {
+        // Offset camera target slightly left so the hero duo stands cleanly in the open right half of the viewport!
+        const mobileOffset = window.innerWidth < 760 ? 2.2 : 0.0;
+        const sway = Math.sin(state.time * 0.45) * 0.16;
+        camera.position.set(4.55 + sway, 3.32, 5.45 + mobileOffset);
+        camera.lookAt(4.92, 3.02, 0.0);
+      } else if (state.mode === 'INTRO') {
+        state.introTimer += rawDt;
+        const k = THREE.MathUtils.clamp(state.introTimer / state.introDuration, 0, 1);
+        const ease = 1 - Math.pow(1 - k, 3);
+        const sweepX = THREE.MathUtils.lerp(Math.min(finishX, 78), 7.5, ease);
+        const sweepY = THREE.MathUtils.lerp(9.5, 4.4, ease);
+        const sweepZ = THREE.MathUtils.lerp(20.0, 14.5, ease);
+        camera.position.set(sweepX, sweepY, sweepZ);
+        camera.lookAt(sweepX + 2.0 * (1 - ease), THREE.MathUtils.lerp(6.0, 3.2, ease), 0);
+        if (state.introTimer >= state.introDuration) {
+          startActiveGameplay();
+        }
+      } else {
+        // Smooth lookahead side-scroller camera
+        const leadX = state.facing * 2.8 + state.vel.x * 0.18;
+        const wantCamX = state.pos.x + leadX;
+        const wantCamY = Math.max(3.6, state.pos.y + 2.7);
+        const wantCamZ = state.surgeTimer > 0 ? 15.6 : 14.4;
+
+        const smooth = 1 - Math.exp(-rawDt * 7.5);
+        state.camPos.x += (wantCamX - state.camPos.x) * smooth;
+        state.camPos.y += (wantCamY - state.camPos.y) * smooth;
+        state.camPos.z += (wantCamZ - state.camPos.z) * smooth;
+
+        state.camLook.x += (state.pos.x + leadX * 0.75 - state.camLook.x) * smooth;
+        state.camLook.y += (state.pos.y + 1.45 - state.camLook.y) * smooth;
+
+        let shakeX = 0;
+        let shakeY = 0;
+        if (state.shakeTimer > 0) {
+          state.shakeTimer = Math.max(0, state.shakeTimer - rawDt);
+          const mag = state.shakeTimer * 0.55;
+          shakeX = Math.sin(state.time * 75) * mag;
+          shakeY = Math.cos(state.time * 63) * mag;
+        }
+
+        camera.position.set(state.camPos.x + shakeX, state.camPos.y + shakeY, state.camPos.z);
+        camera.lookAt(state.camLook.x, state.camLook.y, 0);
+      }
+
+      // Keep directional shadow frustum centered around active view
+      const focusX = (state.mode === 'MENU' || state.mode === 'INTRO') ? 6 : state.pos.x;
+      sunLight.position.set(focusX + 18, 34, 24);
+      sunLight.target.position.set(focusX, 2, 0);
+      sunLight.target.updateMatrixWorld();
+
+      updateWorldCuesAndShadows();
+      renderer.render(scene, camera);
+    }
+
+    /* =========================================================================
+       13. UI WIRING, KEYBOARD / MOUSE / TOUCH INPUT & MODAL HANDLERS
+       ========================================================================= */
+    function closeAllInfoModals() {
+      document.getElementById('modal-sectors').classList.add('hidden');
+      document.getElementById('modal-howto').classList.add('hidden');
+      document.getElementById('modal-specs').classList.add('hidden');
+    }
+
+    function populateSectorModal() {
+      const box = document.getElementById('sector-list');
+      box.innerHTML = '';
+      SECTORS.forEach((sec) => {
+        const unlocked = sec.id <= state.unlockedSector;
+        const best = state.bestTimes[sec.id];
+        const div = document.createElement('div');
+        div.className = `sector-item${unlocked ? '' : ' locked'}`;
+        div.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="tag ${unlocked ? 'tag-cobalt' : 'tag-ink'}">SECTOR ${sec.id + 1}</span>
+            <span style="font-size:0.8rem;font-weight:800;">${sec.length}m &middot; ${sec.budget}s</span>
+          </div>
+          <h3>${sec.name.trim()}</h3>
+          <p style="font-size:0.82rem;font-weight:600;color:#475569;">${sec.blurb}</p>
+          <div style="font-size:0.82rem;font-weight:800;">Best: ${formatTime(best)}</div>
+        `;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `btn btn-sm ${unlocked ? 'btn-vermilion' : ''}`;
+        btn.disabled = !unlocked;
+        btn.textContent = unlocked ? 'Launch Sector \u25B6' : 'Locked — Clear Previous';
+        if (unlocked) {
+          btn.addEventListener('click', () => {
+            audio.sfx('ui');
+            state.sectorIndex = sec.id;
+            saveStore('sr_sector', sec.id);
+            closeAllInfoModals();
+            beginIntroOrRun();
+          });
+        }
+        div.appendChild(btn);
+        box.appendChild(div);
+      });
+    }
+
+    function toggleCloseup() {
+      audio.sfx('ui');
+      state.closeup = !state.closeup;
+      syncVisibilityForState();
+    }
+
+    function toggleAudio() {
+      audio.unlock();
+      audio.setEnabled(!audio.enabled);
+      if (audio.enabled) audio.sfx('ui');
+      syncVisibilityForState();
+    }
+
+    // Button Event Listeners
+    document.getElementById('btn-start-run').addEventListener('click', () => {
+      audio.sfx('ui');
+      beginIntroOrRun();
+    });
+
+    document.getElementById('btn-open-sectors').addEventListener('click', () => {
+      audio.sfx('ui');
+      populateSectorModal();
+      document.getElementById('modal-sectors').classList.remove('hidden');
+    });
+
+    document.getElementById('btn-open-howto').addEventListener('click', () => {
+      audio.sfx('ui');
+      document.getElementById('modal-howto').classList.remove('hidden');
+    });
+
+    document.getElementById('btn-open-specs').addEventListener('click', () => {
+      audio.sfx('ui');
+      document.getElementById('modal-specs').classList.remove('hidden');
+    });
+
+    document.getElementById('btn-menu-closeup').addEventListener('click', toggleCloseup);
+    document.getElementById('btn-exit-closeup').addEventListener('click', toggleCloseup);
+    btnToggleCamera.addEventListener('click', toggleCloseup);
+    btnToggleAudio.addEventListener('click', toggleAudio);
+
+    document.querySelectorAll('[data-close]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        audio.sfx('ui');
+        document.getElementById(btn.getAttribute('data-close')).classList.add('hidden');
+      });
+    });
+
+    introOverlayEl.addEventListener('click', () => {
+      if (state.mode === 'INTRO') {
+        audio.sfx('ui');
+        startActiveGameplay();
+      }
+    });
+
+    // Pause Modal Buttons
+    document.getElementById('btn-resume').addEventListener('click', () => {
+      audio.sfx('ui');
+      state.mode = 'PLAYING';
+      audio.setMode('play');
+      syncVisibilityForState();
+    });
+
+    document.getElementById('btn-pause-closeup').addEventListener('click', toggleCloseup);
+
+    document.getElementById('btn-pause-restart').addEventListener('click', () => {
+      audio.sfx('ui');
+      beginIntroOrRun();
+      startActiveGameplay();
+    });
+
+    document.getElementById('btn-pause-specs').addEventListener('click', () => {
+      audio.sfx('ui');
+      document.getElementById('modal-specs').classList.remove('hidden');
+    });
+
+    document.getElementById('btn-pause-quit').addEventListener('click', () => {
+      audio.sfx('ui');
+      stageMenuDiorama();
+    });
+
+    // Win & Fail Modal Buttons
+    document.getElementById('btn-win-title').addEventListener('click', () => {
+      audio.sfx('ui');
+      stageMenuDiorama();
+    });
+
+    document.getElementById('btn-win-replay').addEventListener('click', () => {
+      audio.sfx('ui');
+      beginIntroOrRun();
+      startActiveGameplay();
+    });
+
+    document.getElementById('btn-win-next').addEventListener('click', () => {
+      audio.sfx('ui');
+      if (state.sectorIndex < SECTORS.length - 1) {
+        state.sectorIndex++;
+        saveStore('sr_sector', state.sectorIndex);
+      }
+      beginIntroOrRun();
+    });
+
+    document.getElementById('btn-fail-title').addEventListener('click', () => {
+      audio.sfx('ui');
+      stageMenuDiorama();
+    });
+
+    document.getElementById('btn-fail-retry').addEventListener('click', () => {
+      audio.sfx('ui');
+      beginIntroOrRun();
+      startActiveGameplay();
+    });
+
+    // Keyboard Input
+    window.addEventListener('keydown', (e) => {
+      audio.unlock();
+      keys[e.code] = true;
+
+      if (e.code === 'Tab') e.preventDefault();
+
+      if (e.code === 'KeyM' && !e.repeat) {
+        toggleAudio();
+        return;
+      }
+
+      if (e.code === 'KeyC' && !e.repeat) {
+        toggleCloseup();
+        return;
+      }
+
+      if (e.code === 'Escape' && !e.repeat) {
+        if (state.closeup) {
+          toggleCloseup();
+          return;
+        }
+        const anyModalOpen = ['modal-sectors', 'modal-howto', 'modal-specs'].some(
+          (id) => !document.getElementById(id).classList.contains('hidden')
+        );
+        if (anyModalOpen) {
+          closeAllInfoModals();
+          audio.sfx('ui');
+          return;
+        }
+        if (state.mode === 'PLAYING') {
+          state.mode = 'PAUSED';
+          audio.setMode('silent');
+          syncVisibilityForState();
+          return;
+        }
+        if (state.mode === 'PAUSED') {
+          state.mode = 'PLAYING';
+          audio.setMode('play');
+          syncVisibilityForState();
+          return;
+        }
+      }
+
+      if (state.mode === 'INTRO' && !e.repeat && (e.code === 'Space' || e.code === 'Enter')) {
+        e.preventDefault();
+        startActiveGameplay();
+        return;
+      }
+
+      if (state.mode !== 'PLAYING' || state.closeup || e.repeat) return;
+
+      if (e.code === 'Space' || e.code === 'KeyW' || e.code === 'ArrowUp') {
+        e.preventDefault();
+        state.jumpBuffer = TUNING.jumpBuffer;
+        performJumpOrVault();
+      } else if (e.code === 'KeyQ' || e.code === 'Tab') {
+        hotSwapRunner();
+      } else if (e.code === 'KeyE') {
+        activateSurge();
+      } else if (e.code === 'KeyF' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+        if (state.runner === 0) {
+          engageGrapple();
+        } else {
+          state.jumpBuffer = TUNING.jumpBuffer;
+          performJumpOrVault();
+        }
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      keys[e.code] = false;
+      // Variable jump height on early Space release (Kestrel standard jump only; Bastion always gets full pole-vault arc)
+      if ((e.code === 'Space' || e.code === 'KeyW' || e.code === 'ArrowUp') && state.mode === 'PLAYING') {
+        if (state.runner === 0 && state.vel.y > 4.2 && !state.grapple.active) {
+          state.vel.y *= 0.56;
+        }
+      }
+      if ((e.code === 'KeyF' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') && state.grapple.active) {
+        releaseGrapple();
+      }
+    });
+
+    // Mouse / Pointer Tether Input on Canvas
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      state.pointerNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
+      state.pointerNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      state.pointerActive = true;
+    });
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      audio.unlock();
+      if (e.button !== 0) return;
+      if (state.mode === 'INTRO') {
+        startActiveGameplay();
+        return;
+      }
+      if (state.mode === 'PLAYING' && !state.closeup) {
+        state.pointerNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
+        state.pointerNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        state.pointerActive = true;
+        if (state.runner === 0) {
+          engageGrapple();
+        } else {
+          performJumpOrVault();
+        }
+      }
+    });
+
+    window.addEventListener('pointerup', (e) => {
+      if (e.button === 0 && state.grapple.active) {
+        releaseGrapple();
+      }
+    });
+
+    // Mobile Touch Controls
+    document.querySelectorAll('.touch-btn[data-key]').forEach((btn) => {
+      const k = btn.getAttribute('data-key');
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        audio.unlock();
+        keys[k] = true;
+      });
+      const clearKey = () => { keys[k] = false; };
+      btn.addEventListener('pointerup', clearKey);
+      btn.addEventListener('pointercancel', clearKey);
+      btn.addEventListener('pointerleave', clearKey);
+    });
+
+    document.getElementById('touch-jump').addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      state.jumpBuffer = TUNING.jumpBuffer;
+      performJumpOrVault();
+    });
+
+    document.getElementById('touch-grapple').addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      state.pointerActive = false;
+      if (state.runner === 0) {
+        engageGrapple();
+      } else {
+        state.jumpBuffer = TUNING.jumpBuffer;
+        performJumpOrVault();
+      }
+    });
+    document.getElementById('touch-grapple').addEventListener('pointerup', () => {
+      if (state.grapple.active) releaseGrapple();
+    });
+
+    document.getElementById('touch-swap').addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      hotSwapRunner();
+    });
+
+    document.getElementById('touch-surge').addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      activateSurge();
+    });
+
+    // Responsive Resize
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Boot Directly onto the Live 3D Title Menu Diorama!
+    stageMenuDiorama();
+    animate();
+  </script>
+</body>
+</html>
